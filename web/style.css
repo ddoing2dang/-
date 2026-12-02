@@ -185,3 +185,5 @@ body.matto.light:before,body.editor-view.matto.light:before{opacity:.23}
 #unlocks .unlock-group dt,#unlocks .unlock-heading,#unlocks .unlock-unit{display:flex;align-items:center;gap:7px}
 #unlocks .unlock-roster{display:flex;flex-wrap:wrap;gap:6px 12px}
 #unlocks .unlock-unit .unlock-icon{--size:25px}
+
+#unlocks .unlock-icon.route-extra{background-image:url('unlock-route-extra.jpg')}
