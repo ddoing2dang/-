@@ -9,7 +9,7 @@ window.MattoPivot=(()=>{
   for(const raw of candidates){
    if(!['academy','lolchess'].includes(raw.source)||raw.patch!==data.patch||!raw.layoutVerified||raw.unresolved?.length||!raw.layout||!raw.equipment||!main(raw)||!raw.equipment[main(raw)]?.length)continue;
    if(Object.keys(raw.layout).length!==raw.units.length||Object.keys(raw.layout).some(s=>!/^\d+$/.test(s)||+s>27))continue;
-   if(raw.capacity!==raw.level||![7,8,9].includes(raw.level))continue;
+   if(raw.capacity!==raw.level||![6,7,8,9,10].includes(raw.level))continue;
    const names=raw.units.filter(n=>!(raw.summons||[]).includes(n));if(new Set(names).size!==names.length)continue;
    const signature=[...names].sort().join('|');if(seen.has(signature))continue;seen.add(signature);
    const saved=known.get(raw.url);out.push(saved?{...raw,...saved}:raw);

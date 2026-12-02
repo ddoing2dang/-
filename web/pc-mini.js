@@ -19,8 +19,8 @@ function roster(parent,units){const row=element('div',undefined,'unit-list');for
 function sourceNote(plan){return `${plan.source==='opgg'?'OP.GG':'TFT Academy'} · ${plan.match||'원문 구성'} · 패치 ${plan.patch||payload.patch}${plan.source==='opgg'?' · 핫픽스 반영 미확인':''}`;}
 function renderLevels(d){
  const tabs=element('div',undefined,'level-tabs');
- if(!['6','7','8','9'].includes(chosenLevel))chosenLevel=String(d.level);
- for(const level of [6,7,8,9]){const b=element('button',level+'레벨');b.setAttribute('aria-pressed',String(chosenLevel===String(level)));b.onclick=()=>{chosenLevel=String(level);renderDetail();};tabs.append(b);}
+ if(!['6','7','8','9','10'].includes(chosenLevel))chosenLevel=String(d.level);
+ for(const level of [6,7,8,9,...(d.level===10?[10]:[])]){const b=element('button',level+'레벨');b.setAttribute('aria-pressed',String(chosenLevel===String(level)));b.onclick=()=>{chosenLevel=String(level);renderDetail();};tabs.append(b);}
  $('content').append(tabs,element('h2',chosenLevel+'레벨 · 꿀팁 3줄'));
  const lines=d.levelTips?.levels?.[chosenLevel];
  if(lines?.length===3){const list=element('ol',undefined,'level-tip-lines');for(const line of lines)list.append(element('li',line));$('content').append(list);}

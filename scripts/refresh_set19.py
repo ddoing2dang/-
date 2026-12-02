@@ -1,0 +1,102 @@
+"""Publish season 19 boards and catalogs from the Korean live guide."""
+import datetime as dt
+import json
+import re
+import urllib.request
+from pathlib import Path
+
+from deck_trends import attach_trends, rank_recommendations
+
+ROOT = Path(__file__).resolve().parents[1]
+NOW = dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(request, timeout=45) as response:
+        return response.read().decode()
+
+
+def queries(url):
+    page = fetch(url)
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    rows = json.loads(match[1])['props']['pageProps']['dehydratedState']['queries']
+    return {r['queryKey'][0]: r['state']['data'] for r in rows}
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+def js(name, value):
+    return f'window.{name}={compact(value)};\n'
+
+
+def build():
+    data = queries('https://lolchess.gg/meta')
+    aug = queries('https://lolchess.gg/augments/set19')['augmentRefs']
+    live = data['getGuideDecks']
+    label = next(g['name'] for g in live['guides'] if g['key'] == 'live')
+    patch = re.search(r'v(19\.\d+[a-z]?)', label)[1]
+    for group in [aug] + [data[k] for k in ('championRefs','itemRefs','traitsRefs')]:
+        assert group['season'] == 'set19'
+    board_keys = {slot['champion'] for g in live['guideDecks'] if g['season']=='set19' for slot in g['data']['slots']}
+    champions = {c['key']:c for c in data['championRefs']['champions'] if not c.get('isHidden') or c['key'] in board_keys}
+    items = {i['key']:i for i in data['itemRefs']['items'] if not i.get('isHidden')}
+    augments = {a['key']:a for a in aug['augments'] if a.get('tier') in (1,2,3) and not a.get('isHidden')}
+    traits = data['traitsRefs']['traits']
+    policy = []
+    flags = [('isEmblem','emblem'),('isArtifact','artifact'),('isRadiant','radiant'),('isFromItem','component'),('isSupport','support')]
+    for k,i in items.items():
+        policy.append(dict(key=k,name=i['name'],ingameKey=i['ingameKey'],url=i['imageUrl'],category=next((v for flag,v in flags if i.get(flag)), 'normal')))
+    catalogs = dict(champions=[dict(name=c['name'],url=c['imageUrl'],cost=c['cost'][0]) for c in champions.values()],items=policy,augments=[dict(name=a['name'],tier=a['tier']-1,url=a['imageUrl']) for a in augments.values()])
+    decks = []
+    seen = set()
+    for g in live['guideDecks']:
+        if g['season']!='set19' or g['data'].get('set')!='set19' or '요약' in g['name']:continue
+        slots=g['data']['slots']
+        if any(s['champion'] not in champions or any(k not in items for k in s.get('items',[])) for s in slots):continue
+        layout={str(s['index']):champions[s['champion']]['name'] for s in slots}
+        units=list(layout.values())
+        signature=tuple(sorted(units))
+        if signature in seen or len(units)!=len(set(units)) or any(not 0<=int(k)<28 for k in layout):continue
+        summons=[champions[s['champion']]['name'] for s in slots if champions[s['champion']]['cost'][0]==0]
+        level=len(units)-len(summons)
+        equipment={layout[str(s['index'])]:[items[k]['name'] for k in s['items']] for s in slots if s.get('items')}
+        if level not in (6,7,8,9,10) or not equipment:continue
+        rows=[[],[],[]]
+        for k in g['data'].get('augments',[]):
+            if k in augments:
+                a=augments[k];rows[a['tier']-1].append(a['name'])
+        carries=[[n,*v] for n,v in equipment.items()]
+        title=g['name'].replace('Ionic Spark', '이온 충격기').replace('True Damage', '트루 데미지').replace('Heartsteel', '하트스틸')
+        carries.sort(key=lambda c:(c[0] not in title,-len(c)))
+        summary=[f'{level}레벨 완성 배치 · '+', '.join(units),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
+        if len(summary)<3:summary.append('앞줄 · '+', '.join(n for s,n in layout.items() if int(s)<14))
+        seen.add(signature)
+        decks.append(dict(source='lolchess',referenceSource='lolchess',sources=['lolchess'],sourceCount=1,patch=patch,sourceTitle=title,title=title,tier=g.get('tier') or '추천',url='https://lolchess.gg/builder/guide/'+g['teamBuilderKey']+'?type=guide',rank=len(decks)+1,layout=layout,units=units,stars={str(s['index']):s.get('star',1) for s in slots},equipment=equipment,carries=carries[:3],mainCarry=carries[0][0],summons=summons,level=level,capacity=level,augments=rows,conditions=[n+' · '+i for n,v in equipment.items() for i in v if '상징' in i],layoutVerified=True,strictSourceData=True,comparisons=[],summary='\n'.join(summary),tipLines=summary,sourceTips=compact(summary),sourceAugmentTip='',trend={}))
+    decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
+    assert len(decks)>=20
+    result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
+    previous=json.loads((ROOT/'data/latest.json').read_text())
+    meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
+    version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
+    if meta['tft_set']=='TFTSet19' and meta['queue_id']==1100 and version['patch']+(version.get('b_patch_version') or '')==patch:
+        url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&b_patch={version.get('b_patch_version') or ''}&queue=1100&cluster_id={meta['cluster_id']}"
+        stats=json.loads(fetch(url))
+        result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'])
+        attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
+        rank_recommendations(result)
+    elif previous.get('patch')==patch and previous.get('statisticsHistory'):
+        raise ValueError('Current ranked statistics unavailable')
+    result['recommendations']=result['recommendations'][:20]
+    for i,d in enumerate(result['recommendations'],1):d['rank']=i
+    board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
+    planner=json.loads(fetch('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'))
+    codes={r['character_id'].lower():r['team_planner_code'] for r in planner.get('TFTSet19',[]) if r.get('team_planner_code')}
+    outputs={'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',{c['name']:codes[c['ingameKey'].lower()] for c in champions.values() if c['ingameKey'].lower() in codes})}
+    for path,value in outputs.items():(ROOT/path).write_text(value.rstrip()+'\n')
+
+
+if __name__=='__main__':
+    build()
