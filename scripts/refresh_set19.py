@@ -5,6 +5,7 @@ import re
 import urllib.request
 from pathlib import Path
 
+from academy_tiers import URL as ACADEMY_URL, attach_academy
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +79,7 @@ def build():
     decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
     assert len(decks)>=20
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
+    attach_academy(result, json.loads(fetch(ACADEMY_URL))['guides'], champions.values())
     previous=json.loads((ROOT/'data/latest.json').read_text())
     meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
     version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
