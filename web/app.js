@@ -168,17 +168,43 @@ function deckAdvice(d){return d.tipLines;}
 function readSim(){if(!Number.isFinite(sim.gold)||sim.gold<0||sim.gold>999||sim.hp<1||sim.hp>100||sim.level<1||sim.level>10)throw Error('골드·체력·레벨을 확인해주세요.');for(const u of sim.units){if(u.name&&!catalogs.champions.some(c=>c.name===u.name))throw Error('검색 후보에서 정확한 유닛 이름을 선택해주세요.');if(u.name&&(!Number.isInteger(u.count)||u.count<1||u.count>9))throw Error('기물 장수는 1~9장으로 입력해주세요.')}for(const n of sim.augments)if(n&&!catalogs.augments.some(c=>c.name===n))throw Error('검색 후보에서 정확한 증강 이름을 선택해주세요.');return sim}
 function showPath(r){const s=readSim(),d=r.deck,root=$('simGuide');root.replaceChildren();root.hidden=false;$('simResults').hidden=true;const back=E('button','','← 다른 덱 비교');back.onclick=()=>{root.hidden=true;$('simResults').hidden=false};root.append(back,E('h3','',d.title+' · 다음 레벨 계획'),E('p','muted',`현재 ${s.level}레벨 · ${s.gold}골드 · 체력 ${s.hp}`));if(s.hp<=30)root.append(E('p','muted','체력이 낮습니다. 아래 성장 목표보다 현재 보드의 2성·탱커 확보를 우선 검토하세요.'));if(d.conditions.length)root.append(E('p','muted','필수 구성: '+d.conditions.join(' / ')));deckAdvice(d).forEach((line,i)=>{const step=E('section','path-step');step.append(E('h4','',['완성 배치','핵심 아이템','보조 아이템'][i]),E('p','',line));root.append(step)});const b=E('button','primary wide','최종 덱을 배치툴에 적용');b.onclick=()=>applyDeck(d);root.append(b);root.scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('runSim').onclick=()=>{try{const s=readSim(),results=TFT.rank(data.recommendations,s);$('simGuide').hidden=true;$('simResults').hidden=false;$('simResults').replaceChildren();$('simStatus').textContent=s.units.some(u=>u.name)?'입력한 기물·증강 기준으로 전환 후보를 비교했습니다.':'기물을 입력하면 보유 덱에 맞춰 비교합니다. 현재는 티어 순으로 표시합니다.';for(const [i,r] of results.entries()){const card=E('article','sim-result');card.append(E('span','chip',(i+1)+'순위'),E('h3','',r.deck.title),E('p','',`완성 ${r.deck.level}레벨 · 원문 ${r.deck.tier}\n보유 일치: ${r.owned.join(' · ')||'없음'}\n아직 없는 기물: ${r.missing.join(' · ')||'없음'}`));if(r.deck.conditions.length)card.append(E('p','','필수 구성: '+r.deck.conditions.join(' / ')));const path=E('button','primary wide','7·8·9레벨 운영 보기 →');path.onclick=()=>showPath(r);card.append(path);$('simResults').append(card)}}catch(e){$('simStatus').textContent=e.message}};
-$('importCode').onclick=()=>{try{const code=$('teamCode').value.trim();if(!/^02(?:[0-9a-f]{3}){10}TFTSet19$/i.test(code))throw Error('세트 19 팀코드를 입력해주세요.');const reverse=new Map(Object.entries(window.TFT_CODES||{}).map(([n,id])=>[id,n])),units=[];for(let i=2;i<32;i+=3){const id=parseInt(code.slice(i,i+3),16);if(!id)continue;if(!reverse.has(id))throw Error('팀코드에서 확인할 수 없는 유닛이 있습니다.');units.push(reverse.get(id))}const match=data.recommendations.find(d=>{const names=d.units.filter(n=>!d.summons.includes(n));return names.length===units.length&&names.every(n=>units.includes(n))});if(!match)throw Error('현재 추천 목록과 일치하는 덱이 없습니다. 임의 배치는 적용하지 않습니다.');applyDeck(match);$('codeStatus').textContent='원문 배치로 적용했습니다.'}catch(e){$('codeStatus').textContent=e.message}};
+$('importCode').onclick=()=>{
+ try{
+  const code=$('teamCode').value.trim();
+  if(!/^02(?:[0-9a-f]{3}){10}TFTSet19$/i.test(code))throw Error('세트 19 팀코드를 입력해주세요.');
+  const reverse=new Map(Object.entries(window.TFT_CODES).map(([name,id])=>[id,name]));
+  const units=[];
+  for(let i=2;i<32;i+=3){
+   const id=parseInt(code.slice(i,i+3),16);
+   if(!id)continue;
+   if(!reverse.has(id))throw Error('팀코드에서 확인할 수 없는 유닛이 있습니다.');
+   units.push(reverse.get(id));
+  }
+  if(!units.length)throw Error('유닛이 없는 팀코드입니다.');
+  const signature=units.slice().sort().join('|');
+  const match=data.recommendations.find(d=>d.units.filter(n=>!d.summons.includes(n)).sort().join('|')===signature);
+  if(match){applyDeck(match);$('codeStatus').textContent='추천 덱 배치로 적용했습니다.';return;}
+  state=TFT.blank();
+  units.forEach((name,i)=>{state.units[i].name=name});
+  selected=0;selectionVisible=false;save();renderEditor();tab('editor');
+  window.dispatchEvent(new Event('matto:deck-change'));
+  $('codeStatus').textContent='팀코드 순서대로 유닛을 배치했습니다.';
+ }catch(e){$('codeStatus').textContent=e.message}
+};
 async function copyTeamCode(){
  try{
-  const names=state.units.map(u=>u.name).filter(n=>n&&catalogs.champions.some(c=>c.name===n&&c.cost>0));
+  const names=state.units.map(u=>u.name).filter(n=>n&&!catalogs.champions.some(c=>c.name===n&&c.cost===0));
   if(!names.length||names.length>10)throw Error('1~10개 유닛을 배치해주세요.');
+  if(names.includes('아칼리'))throw Error('아칼리를 K/DA 또는 True Damage로 다시 선택해주세요.');
   const ids=names.map(n=>window.TFT_CODES?.[n]);
   if(ids.some(x=>!x))throw Error('팀코드 번호가 확인되지 않은 유닛이 있습니다.');
   const code='02'+ids.map(id=>id.toString(16).padStart(3,'0')).join('').padEnd(30,'0')+'TFTSet19';
   $('teamCode').value=code;
   try{await navigator.clipboard.writeText(code);}catch{
-   const field=E('textarea');field.value=code;field.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.append(field);field.focus();field.select();const copied=document.execCommand('copy');field.remove();if(!copied){window.prompt('팀코드를 길게 누르거나 Ctrl+C로 복사해주세요.',code);return;}
+   const field=$('teamCode');field.focus();field.select();
+   let copied=false;
+   try{copied=document.execCommand('copy')}catch{}
+   if(!copied){$('codeStatus').textContent='생성한 팀코드를 직접 복사해주세요.';window.prompt('팀코드를 길게 누르거나 Ctrl+C로 복사해주세요.',code);return;}
   }
   $('codeStatus').textContent='팀코드를 복사했습니다.';toast('팀코드를 복사했어요!');
  }catch(e){$('codeStatus').textContent=e.message;toast(e.message);}

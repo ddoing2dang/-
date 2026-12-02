@@ -43,6 +43,9 @@ def build():
         assert group['season'] == 'set19'
     board_keys = {slot['champion'] for g in live['guideDecks'] if g['season']=='set19' for slot in g['data']['slots']}
     champions = {c['key']:c for c in data['championRefs']['champions'] if not c.get('isHidden') or c['key'] in board_keys}
+    for key, name in (('Akali', '아칼리 (True Damage)'), ('AkaliAP', '아칼리 (K/DA)')):
+        if key in champions:
+            champions[key]['name'] = name
     items = {i['key']:i for i in data['itemRefs']['items'] if not i.get('isHidden')}
     augments = {a['key']:a for a in aug['augments'] if a.get('tier') in (1,2,3) and not a.get('isHidden')}
     traits = data['traitsRefs']['traits']
@@ -95,8 +98,13 @@ def build():
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
     board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
     planner=json.loads(fetch('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'))
-    codes={r['character_id'].lower():r['team_planner_code'] for r in planner.get('TFTSet19',[]) if r.get('team_planner_code')}
-    outputs={'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',{c['name']:codes[c['ingameKey'].lower()] for c in champions.values() if c['ingameKey'].lower() in codes})}
+    codes=json.loads((ROOT/'data/team-planner-set19.json').read_text())['codes']
+    codes.update({r['character_id'].lower():r['team_planner_code'] for r in planner.get('TFTSet19',[]) if r.get('team_planner_code')})
+    playable=[c for c in champions.values() if c['cost'][0]>0]
+    team_codes={c['name']:codes[c['ingameKey'].lower()] for c in playable}
+    if len(set(team_codes.values()))!=len(playable) or any(type(i)!=int or not 0<i<4096 for i in team_codes.values()):
+        raise ValueError('Invalid or duplicate Set 19 planner code')
+    outputs={'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',team_codes)}
     for path,value in outputs.items():(ROOT/path).write_text(value.rstrip()+'\n')
 
 
