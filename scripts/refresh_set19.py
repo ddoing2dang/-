@@ -96,6 +96,14 @@ def build():
         raise ValueError('Current ranked statistics unavailable')
     result['recommendations']=result['recommendations'][:20]
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
+    review=json.loads((ROOT/'data/review-set19.json').read_text())
+    if review['patch']==patch:
+        for deck in result['recommendations']:
+            entry=review['decks'].get(deck['url'])
+            if entry and entry['units']==deck['units'] and entry['equipment']==deck['equipment']:
+                deck['review']={k:v for k,v in entry.items() if k not in ('title','units','equipment','source')}
+                deck['review']['rankSnapshot']=review['rankSnapshot']
+                deck['review']['statsEndpoint']=review['statsEndpoint']
     board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
     planner=json.loads(fetch('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'))
     codes=json.loads((ROOT/'data/team-planner-set19.json').read_text())['codes']

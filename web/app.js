@@ -93,13 +93,14 @@ function itemAlternatives(d,unit){
 function alternativesPanel(d,unit){
  const box=E('div','core-item-list'),assist=window.MattoAssist?.alternatives(d,data)||[];
  const normal=new Set(window.TFT_ITEM_POLICY.items.filter(i=>i.category==='normal').map(i=>i.name));
- const names=unit?[unit]:(d.carries||[]).slice(0,3).map(r=>r[0]);
+ const names=unit?[unit]:[...new Set([...(d.carries||[]).map(r=>r[0]),...Object.keys(d.equipment||{})])];
  for(const name of names){const main=d.equipment[name]||[],row=E('div','core-item-entry');
   if(!unit){const head=E('div','core-item-head'),champ=E('div','core-unit');champ.append(picture('champions',name),E('strong','',name));const icons=E('div','core-item-icons');for(const item of main){const im=picture('items',item);im.title=item;icons.append(im);}head.append(champ,icons);row.append(head);}
   const alternatives=new Map();
+  for(const item of d.review?.academy?.items?.[name]||[])if(!main.includes(item)&&normal.has(item))alternatives.set(item,'TFT Academy 유사·동일 구성 추천');
   for(const build of itemAlternatives(d,name))for(const item of build.items)if(normal.has(item.name)&&!main.includes(item.name))alternatives.set(item.name,'원문 대체 빌드');
   for(const item of assist.find(r=>r.unit===name)?.items||[])if(!main.includes(item.name)&&!alternatives.has(item.name))alternatives.set(item.name,item.note);
-  const line=E('div','core-alt-line');line.append(E('span','','대체'));for(const [item,note]of [...alternatives].slice(0,4)){const im=picture('items',item);im.title=item+' · '+note;line.append(im);}if(!alternatives.size)line.append(E('span','core-alt-empty','—'));row.append(line);box.append(row);
+  const line=E('div','core-alt-line');line.append(E('span','','추천 대체템'));for(const [item,note]of [...alternatives].slice(0,4)){const im=picture('items',item);im.title=item+' · '+note;line.append(im);}if(!alternatives.size)line.append(E('span','core-alt-empty','—'));row.append(line);box.append(row);
  }
  return box;
 }
@@ -118,12 +119,51 @@ function appendDeckChanges(card,d){
  if(change.tips)detail.append(E('p','','원문 운영 공략이 변경됐어요. 최신 근거와 일치하는 3줄 TIP을 확인해주세요.'));
  card.append(detail);
 }
-function pivotPanel(d){
- const plan=window.MattoPivot?.forDeck(d,data),box=E('details','pivot-panel');
- box.append(E('summary','','다른 덱 추천'+(plan?.branches?.length?' · '+plan.branches.length+'개':'')));
- if(!plan)return box;
- if(!plan.branches?.length){for(const action of plan.actions||[])box.append(E('p','',action));return box;}
- for(const route of plan.branches){const group=E('details','pivot-branch'),heading=E('summary','pivot-portrait-heading');heading.setAttribute('aria-label',route.label+' · '+route.title);heading.title=route.title;heading.append(E('span','pivot-rank',route.label.split(' · ')[0]));const previews=E('span','pivot-mini-roster');for(const name of route.units){const im=picture('champions',name);im.title=name;previews.append(im);}heading.append(previews);group.append(heading);appendTournamentBadge(group,route);group.append(E('p','','완성 '+route.level+'레벨 · '+(route.mode==='early'?'초반 공통: ':'유지: ')+(route.shared.join(' · ')||'없음')));group.append(E('p','','공통 기물 '+route.shared.length+'명 · 핵심 아이템 '+route.transfer.items.length+'개'));if(route.transfer.items.length)group.append(E('p','','아이템 '+route.transfer.from+' → '+route.transfer.to+' · '+route.transfer.items.join(' / ')));group.append(E('p','','추가: '+(route.added.join(' · ')||'없음')),E('p','','교체: '+(route.removed.join(' · ')||'없음')));const link=E('a','','원문 배치 보기 · '+sourceNames[route.source]);link.href=route.url;link.target='_blank';link.rel='noopener noreferrer';group.append(link,E('p','muted',route.note));box.append(group);}
+function buildPanel(d){
+ const box=E('details','pivot-panel'),review=d.review;
+ box.append(E('summary','','빌드업 · 6 / 7 / 8 / 9레벨'));
+ if(!review){box.append(E('p','','이 구성의 레벨별 운영은 확인 중이에요.'));return box;}
+ for(const level of [6,7,8,9]){
+  const list=E('ol','level-tip-lines');
+  for(const line of review.levels[level])list.append(E('li','',line));
+  box.append(E('strong','',level+'레벨'),list);
+ }
+ return box;
+}
+function reviewPanel(d){
+ const box=E('details','quick-deck-tips'),r=d.review||{},old=r.comparisonStats;
+ box.append(E('summary','','순방률 · 1위율 · 아이템 비교'));
+ const percent=(n,total)=>(100*n/total).toFixed(1)+'%';
+ function stats(title,places){
+  const total=places.reduce((a,b)=>a+b,0),four=places.slice(0,4).reduce((a,b)=>a+b,0);
+  box.append(E('strong','',title),E('p','',total.toLocaleString('ko-KR')+'판 · 순방 '+percent(four,total)+' · 1위 '+percent(places[0],total)+' · 평균 '+(places.reduce((s,n,i)=>s+n*(i+1),0)/total).toFixed(2)+'등'));
+ }
+ if(d.trend?.patch===d.patch&&d.trend.placements)stats(d.patch+' 랭크 · '+d.trend.match,d.trend.placements);
+ else box.append(E('p','',d.patch+' 순방률·1위율 집계 대기 · 현재 공략 순서'));
+ if(old){
+  stats(old.patch+' 집계 (핫픽스 분리 미확인) · '+old.match+' · 현재 순위 산정 제외',old.placements);
+  box.append(E('p','muted','MetaTFT 랭크 · '+old.updatedAt.slice(0,10)+' UTC · 집계 대표 기물 '+old.clusterUnits.join(' · ')));
+ }
+ if(r.academy){
+  box.append(E('strong','','롤체지지 메인템과 TFT Academy 추천템 · '+r.academy.match));
+  for(const [name,main] of Object.entries(d.equipment)){
+   const other=r.academy.items[name]||[];
+   if(!other.length)continue;
+   const common=[...new Set(main.filter(i=>other.includes(i)))],extra=other.filter(i=>!main.includes(i));
+   box.append(E('p','',name+' · 공통 '+(common.join(' / ')||'없음')+(extra.length?' · Academy 선택지 '+extra.join(' / '):'')));
+  }
+ }
+ if(old?.builds?.length){
+  box.append(E('strong','',old.patch+' 비교 조합에서 관측된 3아이템 세트'));
+  for(const x of old.builds)box.append(E('p','',x.unit+' · '+x.items.join(' / ')+' · '+x.count.toLocaleString('ko-KR')+'건 · 평균 '+x.average.toFixed(2)+'등'));
+ }
+ const ex=r.rankExample;
+ if(ex){
+  box.append(E('strong','','KR 랭킹 '+ex.rank+'위 경기 사례 · '+ex.patch),E('p','',ex.player+' · '+ex.playedAt.slice(0,10)+' UTC · '+ex.placement+'등 · 최종 '+ex.level+'레벨'));
+  if(ex.added.length||ex.removed.length)box.append(E('p','','공략과 다른 자리 · 사용 '+(ex.added.join(' / ')||'없음')+' · 제외 '+(ex.removed.join(' / ')||'없음')));
+  for(const [unit,items] of Object.entries(ex.items))box.append(E('p','',unit+' 착용 · '+items.join(' / ')+(items.some(i=>!d.equipment[unit]?.includes(i))?' (공략과 다른 장비: '+items.filter(i=>!d.equipment[unit]?.includes(i)).join(' / ')+')':'')));
+  const link=E('a','',ex.matchId+' · 경기 프로필');link.href=ex.profile;link.target='_blank';link.rel='noopener';box.append(link,E('p','muted','랭킹 확인 시각 '+new Date(r.rankSnapshot).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST · 최종 보드 기록'));
+ }
  return box;
 }
 function arrangePCDeckRow(card,d){
@@ -137,7 +177,7 @@ function arrangePCDeckRow(card,d){
  const more=E('details','pc-deck-more'),summary=E('summary','','덱 상세 · TIP');more.append(summary);const body=E('div','pc-deck-content');while(card.firstChild)body.append(card.firstChild);more.append(body);
  row.append(identity,roster,actions);card.append(row,more);
 }
-function renderDecks(){$('deckList').classList.toggle('pc-deck-list',window.APP_CONFIG?.platform==='desktop');deckDiscoveryHeader();renderRecentDecks();renderTrendGuide();const q=TFT.canon($('deckSearch').value);const list=TFT.recommendationOrder(data).map(d=>window.TFTPortraits?.deck(d)||d).filter(d=>(!favoritesOnly||favoriteDecks.has(d.url))&&(!q||TFT.canon(d.title+d.units.join('')).includes(q)));$('deckList').replaceChildren();for(const d of list){const card=E('article','deck-card'),head=E('div','deck-title');head.append(E('span','tier rank-number',String(d.displayRank)),E('h3','',d.title),favoriteButton(d));card.append(head,E('div','deck-meta',`공략 v${d.patch||'미확인'} · 완성 ${d.level}레벨${d.operationLevel?' · 주 운영 '+d.operationLevel+'레벨':''} · ${d.sourceCount}개 출처${d.comparisons?.find(c=>c.source==='academy')?' · Academy '+d.comparisons.find(c=>c.source==='academy').tier:''}`));appendTrendBadges(card,d);appendTournamentBadge(card,d);appendDeckChanges(card,d);if(d.conditions.length)card.append(E('span','chip','상징 조건 있음'));if(d.summons.length)card.append(E('span','chip','소환물 '+d.summons.length+'칸 별도'));const portraits=E('div','portraits');d.units.forEach(n=>{const im=picture('champions',n);if(!im.title)im.title=n;portraits.append(im)});card.append(portraits);const tips=verifiedTipLines(d);if(tips.length){const point=E('div','deck-choice');point.append(E('span','','선택 포인트'),E('p','',d.conditions.length?d.conditions.join(' · '):tips[0]));card.append(point);const quick=E('details','quick-deck-tips');quick.append(E('summary','','덱 TIP · 3줄 요약'));const lines=E('ol');for(const line of tips)lines.append(E('li','',line));quick.append(lines);card.append(quick);}card.append(pivotPanel(d),alternativesPanel(d));const apply=E('button','primary','이 덱으로 배치하기 →');apply.onclick=()=>applyDeck(d);card.append(apply);if(window.MattoPCTools)card.append(window.MattoPCTools.deckButton(d));const details=E('details');details.append(E('summary','','아이템 · 배치 · 증강 · 비교'));addDetails(details,'데이터 버전',[`${sourceNames[d.referenceSource]||'Academy'} · v${d.patch||'미확인'} · 배치·아이템·증강·팁 기준`,...(d.comparisons||[]).map(s=>`${sourceNames[s.source]} · ${s.patch||'미확인'} · ${s.freshness}`)]);addDetails(details,'아이템',Object.entries(d.equipment).map(([n,items])=>n+' · '+items.join(' / ')));addDetails(details,'배치 · 위쪽이 전방',[0,1,2,3].map(r=>(r+1)+'열: '+Object.entries(d.layout).filter(([s])=>Math.floor(+s/7)===r).map(([s,n])=>(+s%7+1)+'칸 '+n).join(' · ')));addDetails(details,'증강',d.augments.map((row,t)=>tiers[t]+': '+(row.join(' · ')||'원문 추천 없음')));if(d.conditions.length)addDetails(details,'필수 구성',d.conditions);addDetails(details,'출처 비교',[`${sourceNames[d.referenceSource]} ${d.tier} · ${d.patch} · 상세 배치 기준`,...d.comparisons.map(s=>`${sourceNames[s.source]} · ${s.tier||'티어 미제공'} · ${s.patch} · ${s.match} · ${s.freshness}`)]);if(trendEvidence(d).length)addDetails(details,'급상승 근거',trendEvidence(d));card.append(details);arrangePCDeckRow(card,d);$('deckList').append(card)}if(!list.length)$('deckList').append(E('p','empty',favoritesOnly?'표시할 즐겨찾기가 없어요. 전체 덱에서 ☆를 누르거나 검색어를 조정해주세요.':'조건에 맞는 덱이 없습니다. 검색어를 바꿔주세요.'))}
+function renderDecks(){$('deckList').classList.toggle('pc-deck-list',window.APP_CONFIG?.platform==='desktop');deckDiscoveryHeader();renderRecentDecks();renderTrendGuide();const q=TFT.canon($('deckSearch').value);const list=TFT.recommendationOrder(data).map(d=>window.TFTPortraits?.deck(d)||d).filter(d=>(!favoritesOnly||favoriteDecks.has(d.url))&&(!q||TFT.canon(d.title+d.units.join('')).includes(q)));$('deckList').replaceChildren();for(const d of list){const card=E('article','deck-card'),head=E('div','deck-title');head.append(E('span','tier rank-number',String(d.displayRank)),E('h3','',d.title),favoriteButton(d));card.append(head,E('div','deck-meta',`공략 v${d.patch||'미확인'} · 완성 ${d.level}레벨${d.operationLevel?' · 주 운영 '+d.operationLevel+'레벨':''} · ${d.sourceCount}개 출처${d.comparisons?.find(c=>c.source==='academy')?' · Academy '+d.comparisons.find(c=>c.source==='academy').tier:''}`));appendTrendBadges(card,d);appendTournamentBadge(card,d);appendDeckChanges(card,d);if(d.conditions.length)card.append(E('span','chip','상징 조건 있음'));if(d.summons.length)card.append(E('span','chip','소환물 '+d.summons.length+'칸 별도'));const portraits=E('div','portraits');d.units.forEach(n=>{const im=picture('champions',n);if(!im.title)im.title=n;portraits.append(im)});card.append(portraits);const tips=verifiedTipLines(d);if(tips.length){const point=E('div','deck-choice');point.append(E('span','','선택 포인트'),E('p','',d.conditions.length?d.conditions.join(' · '):tips[0]));card.append(point);const quick=E('details','quick-deck-tips');quick.append(E('summary','','덱 TIP · 3줄 요약'));const lines=E('ol');for(const line of tips)lines.append(E('li','',line));quick.append(lines);card.append(quick);}card.append(buildPanel(d),reviewPanel(d),alternativesPanel(d));const apply=E('button','primary','이 덱으로 배치하기 →');apply.onclick=()=>applyDeck(d);card.append(apply);if(window.MattoPCTools)card.append(window.MattoPCTools.deckButton(d));const details=E('details');details.append(E('summary','','아이템 · 배치 · 증강 · 비교'));addDetails(details,'데이터 버전',[`${sourceNames[d.referenceSource]||'Academy'} · v${d.patch||'미확인'} · 배치·아이템·증강·팁 기준`,...(d.comparisons||[]).map(s=>`${sourceNames[s.source]} · ${s.patch||'미확인'} · ${s.freshness}`)]);addDetails(details,'아이템',Object.entries(d.equipment).map(([n,items])=>n+' · '+items.join(' / ')));addDetails(details,'배치 · 위쪽이 전방',[0,1,2,3].map(r=>(r+1)+'열: '+Object.entries(d.layout).filter(([s])=>Math.floor(+s/7)===r).map(([s,n])=>(+s%7+1)+'칸 '+n).join(' · ')));addDetails(details,'증강',d.augments.map((row,t)=>tiers[t]+': '+(row.join(' · ')||'원문 추천 없음')));if(d.conditions.length)addDetails(details,'필수 구성',d.conditions);addDetails(details,'출처 비교',[`${sourceNames[d.referenceSource]} ${d.tier} · ${d.patch} · 상세 배치 기준`,...d.comparisons.map(s=>`${sourceNames[s.source]} · ${s.tier||'티어 미제공'} · ${s.patch} · ${s.match} · ${s.freshness}`)]);if(trendEvidence(d).length)addDetails(details,'급상승 근거',trendEvidence(d));card.append(details);arrangePCDeckRow(card,d);$('deckList').append(card)}if(!list.length)$('deckList').append(E('p','empty',favoritesOnly?'표시할 즐겨찾기가 없어요. 전체 덱에서 ☆를 누르거나 검색어를 조정해주세요.':'조건에 맞는 덱이 없습니다. 검색어를 바꿔주세요.'))}
 function applyDeck(d){try{TFT.validate(data);state=TFT.fromDeck(d);selected=0;selectionVisible=false;save();renderEditor();tab('editor');$('preview').focus({preventScroll:true});$('preview').scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new Event('matto:deck-change'));rememberDeck(d);toast(d.title+' 적용 완료')}catch(e){toast(e.message)}}
 async function updateData(){if(loading)return;loading=true;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('https://raw.githubusercontent.com/ddoing2dang/-/main/data/latest.json?t='+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const next=TFT.validate(await r.json());if(Date.parse(next.publishedAt)>=Date.parse(data.publishedAt)){data=next;mergeCatalogs(data);try{localStorage.setItem(key+'-feed',JSON.stringify(data))}catch{}}status();renderDecks();renderTips();renderCatalog('champions');window.dispatchEvent(new Event('matto:data-ready'));}catch{status(true,'연결되지 않아 검증된 저장 데이터를 표시합니다.')}finally{clearTimeout(timer);loading=false}}
 $('backRecommend').onclick=()=>{tab('recommend');$('recommend').scrollIntoView({behavior:'smooth',block:'start'})};$('itemCategory').onchange=()=>renderCatalog('items');$('deckSearch').addEventListener('input',renderDecks);

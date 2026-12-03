@@ -29,10 +29,10 @@ function renderLevels(d){
 function renderItems(d){
  $('content').append(element('h2','핵심 아이템'));
  const normal=new Set((payload.catalogs.items||[]).filter(i=>i.category==='normal').map(i=>i.name));
- for(const carry of (d.carries||[]).slice(0,3)){
-  const name=carry[0],main=d.equipment[name]||[],box=element('div',undefined,'core-item-entry'),head=element('div',undefined,'core-item-head'),champ=element('div',undefined,'core-unit');
+ for(const name of new Set([...(d.carries||[]).map(c=>c[0]),...Object.keys(d.equipment)])){
+  const main=d.equipment[name]||[],box=element('div',undefined,'core-item-entry'),head=element('div',undefined,'core-item-head'),champ=element('div',undefined,'core-unit');
   champ.append(picture(record('champions',name)),element('strong',name));const icons=element('div',undefined,'core-item-icons');for(const item of main)icons.append(picture(record('items',item)));head.append(champ,icons);box.append(head);
-  const alts=new Map();for(const build of d.guide?.itemAlternatives||[])if(build.unit===name)for(const item of build.items)if(normal.has(item.name)&&!main.includes(item.name))alts.set(item.name,'원문 대체 빌드');
+  const alts=new Map();for(const item of d.academyItems?.[name]||[])if(normal.has(item)&&!main.includes(item))alts.set(item,'Academy 추천템');for(const build of d.guide?.itemAlternatives||[])if(build.unit===name)for(const item of build.items)if(normal.has(item.name)&&!main.includes(item.name))alts.set(item.name,'원문 대체 빌드');
   for(const item of d.assist?.find(r=>r.unit===name)?.items||[])if(!main.includes(item.name)&&!alts.has(item.name))alts.set(item.name,item.note);
   const line=element('div',undefined,'core-alt-line');line.append(element('span','대체'));for(const [item,note]of [...alts].slice(0,4)){const icon=picture(record('items',item));icon.title=item+' · '+note;line.append(icon);}if(!alts.size)line.append(element('span','—'));box.append(line);$('content').append(box);
  }
@@ -44,19 +44,13 @@ function renderAugments(d){
  if(d.conditions?.length){const box=section('필수 조건');for(const c of d.conditions)box.append(element('p',c));}
  if(d.guide?.augmentNote){const box=section('원문 선택 기준');box.append(element('p',d.guide.augmentNote,'muted'));}
 }
-function renderPivot(d){
- $('content').append(element('h2','다른 덱 추천 · 3개'));
- const plan=d.pivot;if(!plan)return;
- if(!plan.branches?.length){for(const action of plan.actions||[])$('content').append(element('p',action));return;}
- for(const route of plan.branches){const box=element('details',undefined,'pivot-branch'),heading=element('summary',undefined,'pivot-portrait-heading');heading.setAttribute('aria-label',route.label+' · '+route.title);heading.title=route.title;heading.append(element('span',route.label.split(' · ')[0],'pivot-rank'));const previews=element('span',undefined,'pivot-mini-roster');for(const name of route.units)previews.append(picture(record('champions',name)));heading.append(previews);box.append(heading);if(route.tournamentEvidence?.event)box.append(element('p','🏆 '+route.tournamentEvidence.event+' 경기 1위 계열'));box.append(element('h3',route.level+'레벨 원문 구성'));roster(box,route.units);box.append(element('p',(route.mode==='early'?'초반 공통: ':'유지: ')+(route.shared.join(' · ')||'없음')),element('p','공통 기물 '+route.shared.length+'명 · 핵심 아이템 '+route.transfer.items.length+'개'+(route.transfer.items.length?' · '+route.transfer.from+' → '+route.transfer.to+' / '+route.transfer.items.join(' / '):'')),element('p','추가: '+(route.added.join(' · ')||'없음')),element('p','교체: '+(route.removed.join(' · ')||'없음')));box.append(element('p',(route.source==='academy'?'TFT Academy':'LoLCHESS')+' · '+route.url,'muted'),element('p',route.note,'muted'));$('content').append(box);}
-}
 function renderDetail(){
  const d=deck();if(!d)return;$('content').replaceChildren();
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
- if(tab==='pivot')renderPivot(d);else if(tab==='levels')renderLevels(d);else if(tab==='items')renderItems(d);else if(tab==='augments')renderAugments(d);else{
+ if(tab==='levels')renderLevels(d);else if(tab==='items')renderItems(d);else if(tab==='augments')renderAugments(d);else{
   $('content').append(element('h2','총 요약 · 3줄'));const lines=d.levelTips?.summary||d.tips||[];const list=element('ol',undefined,'level-tip-lines');for(const line of lines)list.append(element('li',line));$('content').append(list);if(!lines.length)$('content').append(element('p','현재 공략의 요약이 준비되지 않았습니다.','muted'));
  }
- $('content').scrollTop=0;$('sourceNote').textContent='공략 기준: '+(d.source==='lolchess'?'LoLCHESS':'TFT Academy')+' · '+(d.patch||payload.patch)+' · '+(d.guide?.updatedAt?.slice(0,10)||payload.publishedAt.slice(0,10))+(tab==='pivot'?' · 전환 후보는 구성 유사도 기준 사전 참고':(d.source==='lolchess'?' · 배치·아이템 기반 안내':' · 레벨별 TIP은 원문 운영 요약'));
+ $('content').scrollTop=0;$('sourceNote').textContent='공략 기준: '+(d.source==='lolchess'?'LoLCHESS':'TFT Academy')+' · '+(d.patch||payload.patch)+' · '+(d.guide?.updatedAt?.slice(0,10)||payload.publishedAt.slice(0,10))+' · 배치·아이템 기반 운영 팁';
 }
 function render(){
  const d=deck();if(!d)return;
@@ -66,7 +60,7 @@ function render(){
  $('levelBadge').textContent=d.level+'레벨';$('roster').replaceChildren();for(const n of d.units)$('roster').append(picture(record('champions',n)));
  const priority=d.guide?.priority||[];const fallback=d.carries?.[0]?.slice(1)||[];
  $('priorityLabel').textContent=priority.length?'우선 아이템':'핵심 아이템';$('priorityIcons').replaceChildren();for(const r of (priority.length?priority:fallback.map(n=>record('items',n))).slice(0,3)){const p=picture(r);$('priorityIcons').append(...p.childNodes);}
- $('pivotQuick').textContent=d.pivot?.mode==='strengthen'?'덱 보강':'비상구';$('pivotQuick').title=d.pivot?(d.pivot.mode==='strengthen'?'현재 덱 보강':'전환 후보 '+d.pivot.title):'조건이 맞는 후보 없음';$('patch').textContent='패치 '+payload.patch;renderDetail();
+ $('pivotQuick').title='레벨별 빌드업 열기';$('patch').textContent='패치 '+payload.patch;renderDetail();
 }
 function closeDeckMenu(){$('deckMenu').hidden=true;$('deckSelect').setAttribute('aria-expanded','false');}
 function updateState(next){settings=next;if(next.collapsed||next.visible===false)closeDeckMenu();$('mainWindowToggle').hidden=typeof api?.toggleMainWindow!=='function';$('mainWindowToggle').textContent=next.mainHidden?'메인 창 다시 보기':'메인 창 숨기기';$('mainWindowToggle').setAttribute('aria-pressed',String(!!next.mainHidden));const pinned=!!next.pinned;$('pin').setAttribute('aria-pressed',String(pinned));$('pin').textContent=pinPending?'…':pinned?'고정':'해제';$('pin').setAttribute('aria-busy',String(pinPending));$('pin').setAttribute('aria-label',pinned?'항상 위 고정 켜짐':'항상 위 고정 꺼짐');$('pin').title=api?.miniVersion===2?(pinned?'항상 위 고정 켜짐 · 눌러서 해제':'항상 위 고정 꺼짐 · 눌러서 고정'):'고정 전환은 Windows 1.7.4 설치 후 사용할 수 있습니다.';$('pin').disabled=api?.miniVersion!==2||pinPending;document.body.classList.toggle('expanded',!!next.expanded);document.body.classList.toggle('collapsed',!!next.collapsed);$('detail').hidden=!next.expanded;$('expand').textContent=next.expanded?'접기 ‹':'상세보기 ›';$('expand').setAttribute('aria-expanded',String(!!next.expanded));$('opacity').value=String(Math.round(next.opacity*100));$('collapse').textContent=next.collapsed?'+':'−';$('collapse').title=next.collapsed?'미니 창 펼치기':'한 줄로 접기';$('collapse').setAttribute('aria-label',$('collapse').title);}
@@ -87,7 +81,7 @@ if(!api){error(Error('PC 프로그램에서 미니 창을 열어 주세요.'));}
  };
  $('pin').onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();suppressPinClick=true;void changePin();};
  $('pin').onclick=e=>{if(suppressPinClick&&e.detail>0){suppressPinClick=false;return;}suppressPinClick=false;void changePin();};
- $('pivotQuick').onclick=()=>request(async()=>{tab='pivot';updateState(await api.configureMini({expanded:true,collapsed:false}));renderDetail();});
+ $('pivotQuick').onclick=()=>request(async()=>{tab='levels';updateState(await api.configureMini({expanded:true,collapsed:false}));renderDetail();});
  $('close').onclick=()=>request(()=>api.closeMini());$('collapse').onclick=()=>request(()=>api.configureMini({collapsed:!settings.collapsed}));$('expand').onclick=()=>request(()=>api.configureMini({expanded:!settings.expanded,collapsed:false}));$('opacity').oninput=()=>request(()=>api.configureMini({opacity:Number($('opacity').value)/100}));$('deckSelect').onclick=()=>request(async()=>{
   if(!$('deckMenu').hidden){closeDeckMenu();return;}
   if(settings.collapsed)updateState(await api.configureMini({collapsed:false}));
