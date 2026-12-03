@@ -84,16 +84,23 @@ def build():
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
     attach_academy(result, json.loads(fetch(ACADEMY_URL))['guides'], champions.values())
     previous=json.loads((ROOT/'data/latest.json').read_text())
-    meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
-    version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
-    if meta['tft_set']=='TFTSet19' and meta['queue_id']==1100 and version['patch']+(version.get('b_patch_version') or '')==patch:
-        url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&b_patch={version.get('b_patch_version') or ''}&queue=1100&cluster_id={meta['cluster_id']}"
-        stats=json.loads(fetch(url))
-        result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'])
-        attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
-        rank_recommendations(result)
-    elif previous.get('patch')==patch and previous.get('statisticsHistory'):
-        raise ValueError('Current ranked statistics unavailable')
+    report=json.loads((ROOT/'data/rank-review-19.1b.json').read_text())
+    if patch==report['patch'] and report['status']=='pending':
+        by_url={deck['url']:deck for deck in result['recommendations']}
+        # Keep the reviewed roster and list numbers until a match-level review replaces it.
+        result['recommendations']=[by_url[row['url']] for row in report['entries']]
+        result['rankReview']=report
+    else:
+        meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
+        version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
+        if meta['tft_set']=='TFTSet19' and meta['queue_id']==1100 and version['patch']+(version.get('b_patch_version') or '')==patch:
+            url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&b_patch={version.get('b_patch_version') or ''}&queue=1100&cluster_id={meta['cluster_id']}"
+            stats=json.loads(fetch(url))
+            result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'])
+            attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
+            rank_recommendations(result)
+        elif previous.get('patch')==patch and previous.get('statisticsHistory'):
+            raise ValueError('Current ranked statistics unavailable')
     result['recommendations']=result['recommendations'][:20]
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
     review=json.loads((ROOT/'data/review-set19.json').read_text())

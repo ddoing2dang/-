@@ -1,0 +1,236 @@
+{
+  "patch": "19.1b",
+  "status": "pending",
+  "region": "KR",
+  "queue": 1100,
+  "minimumGames": 1000,
+  "reviewedAt": "2026-12-03T15:59:00+09:00",
+  "rankedResults": [],
+  "sources": {
+    "Riot 패치 노트": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
+    "KR 경기 기록": "https://tactics.tools/leaderboards/kr",
+    "MetaTFT 패치 정보": "https://api-hc.metatft.com/tft-stat-api/patch"
+  },
+  "entries": [
+    {
+      "url": "https://lolchess.gg/builder/guide/7df65a71594a84d6624e5b10912aea5fdf5fb19c?type=guide",
+      "title": "재즈 아리 스미치",
+      "listNumber": 1,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/4dbfd00a2d43b1a52f8af22e0d37229936cd696c?type=guide",
+      "title": "재즈 징크스미치",
+      "listNumber": 2,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/c8a86da39b20295494730af57399ed5e77e28b50?type=guide",
+      "title": "매니저 아리 알룬",
+      "listNumber": 3,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/d514c1d4e26005ae817134a03a007c2878e97f1b?type=guide",
+      "title": "하이퍼팝 직스 세라핀",
+      "listNumber": 4,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/8a89db8a181eace380374c7bc30e890511dbdd62?type=guide",
+      "title": "K/DA 니코 리롤",
+      "listNumber": 5,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/91a7bcef7ab954f7cdec0cef2fe4b4f6550d7184?type=guide",
+      "title": "고밸류 제리",
+      "listNumber": 6,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/fe93f034c6162d43ac5753bb254edfcf9c561be0?type=guide",
+      "title": "락 베인 파이크",
+      "listNumber": 7,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/8a320f69940b97f2b151aeaf1feade92c60e1b32?type=guide",
+      "title": "로크 오로라",
+      "listNumber": 8,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/e6c2a96582831ef58ac8bc905af421a63bd8d80d?type=guide",
+      "title": "재주꾼 베인",
+      "listNumber": 9,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/ad35c85440794189811d7aef38f76b41029c18d8?type=guide",
+      "title": "클래식 재즈 진",
+      "listNumber": 10,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/87db8ea61abbd40a2f1d5a950bf4d33f771f1f77?type=guide",
+      "title": "비에고 드레이븐",
+      "listNumber": 11,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/67dd5b7f74147e90d5fe01fd28a0e89353354615?type=guide",
+      "title": "전쟁기계 그레이브즈",
+      "listNumber": 12,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/62b058219187fee0473207ebe531bcdd1304ccee?type=guide",
+      "title": "[상징] 7비치팝 그브",
+      "listNumber": 13,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/7e630ee1ef8a9ec888295014312cd047f24d643a?type=guide",
+      "title": "[상징] 7펜타킬 케일",
+      "listNumber": 14,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/5a5a48e61f5b8e2eaf912fd042c6134539ec89c4?type=guide",
+      "title": "이온 충격기 징크스",
+      "listNumber": 15,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/2ad386aaed3f2b3381b7a8429136cc2195793f84?type=guide",
+      "title": "6경호대 레나타",
+      "listNumber": 16,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/78372d7b533edbd3278341f09811c4b170a49893?type=guide",
+      "title": "신동 말자하",
+      "listNumber": 17,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/66368b098edc5fee606967b3a732007ff37214a8?type=guide",
+      "title": "학살자 비에고",
+      "listNumber": 18,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/9af99bc55dc7b64d90640f28773e6cfa032efa48?type=guide",
+      "title": "재주꾼 카이사 드레이븐",
+      "listNumber": 19,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    },
+    {
+      "url": "https://lolchess.gg/builder/guide/ff6f176da97232acf9942aace8192ce494d8b283?type=guide",
+      "title": "재즈 블라디미르 제리",
+      "listNumber": 20,
+      "verifiedGames": 0,
+      "top4Rate": null,
+      "winRate": null,
+      "averagePlacement": null,
+      "score": null,
+      "rank": null
+    }
+  ]
+}
