@@ -9,10 +9,19 @@ function toast(message){$('toast').textContent=message;$('toast').classList.add(
 function save(){const next=JSON.stringify(state);if(next!==lastSnapshot){history.push(lastSnapshot);history=history.slice(-30);future=[];lastSnapshot=next}try{localStorage.setItem(key,next);$('saveStatus').textContent='이 기기에 자동 저장됨'}catch{$('saveStatus').textContent='저장 공간이 부족합니다. 작업 저장으로 파일을 내려받으세요.'}$('undo').disabled=!history.length;$('redo').disabled=!future.length;renderBoard()}
 function restore(value){state=TFT.normalize(JSON.parse(value));lastSnapshot=JSON.stringify(state);try{localStorage.setItem(key,lastSnapshot)}catch{}renderEditor();renderBoard();$('undo').disabled=!history.length;$('redo').disabled=!future.length}
 function tab(id){document.querySelector('.workspace').dataset.view=id;document.body.classList.toggle('editor-view',id==='editor');$('preview').hidden=id!=='editor';document.querySelectorAll('[data-editor-action]').forEach(b=>b.hidden=id!=='editor');document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.setAttribute('aria-selected',String(b.dataset.tab===id))})}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+let boardBuildDeck=null;
 function renderTips(){
  const roster=state.units.filter(u=>u.name).map(u=>u.name).sort().join('|');
  const sameRoster=d=>Object.values(d.layout).sort().join('|')===roster;
  const d=state.deckRef?data.recommendations.find(d=>d.url===state.deckRef):data.recommendations.find(d=>d.title===state.title&&sameRoster(d));
+ const guide=d?.review?.levels?d:null;
+ if(guide!==boardBuildDeck){
+  const host=$('boardBuild');
+  host.replaceChildren();
+  host.hidden=!guide;
+  if(guide)host.append(buildPanel(guide,true));
+  boardBuildDeck=guide;
+ }
  const record=d?.tipLines,root=$('tipLines');root.replaceChildren();
  $('tipTitle').textContent=d?d.title+' · TIP':'덱 TIP';
  if(!d){root.append(E('p','','추천덱을 적용하면 운영·핵심·승리 플랜을 3줄로 보여드려요.'));$('tipNote').textContent='직접 만든 덱에는 임의의 운영 조언을 표시하지 않습니다.';return;}
@@ -129,14 +138,21 @@ function appendDeckChanges(card,d){
  if(change.tips)detail.append(E('p','','원문 운영 공략이 변경됐어요. 최신 근거와 일치하는 3줄 TIP을 확인해주세요.'));
  card.append(detail);
 }
-function buildPanel(d){
+function buildPanel(d,onBoard=false){
  const box=E('details','pivot-panel'),review=d.review;
- box.append(E('summary','','빌드업 · 6 / 7 / 8 / 9레벨'));
+ box.open=onBoard;
+ box.append(E('summary','',onBoard?d.title+' · 빌드업':'빌드업 · 6 / 7 / 8 / 9레벨'));
  if(!review){box.append(E('p','','이 구성의 레벨별 운영은 확인 중이에요.'));return box;}
  for(const level of [6,7,8,9]){
   const list=E('ol','level-tip-lines');
   for(const line of review.levels[level])list.append(E('li','',line));
-  box.append(E('strong','',level+'레벨'),list);
+  if(onBoard){
+   const stage=E('details','board-build-level');
+   stage.setAttribute('name','board-build-level');
+   stage.open=level===6;
+   stage.append(E('summary','',level+'레벨'),list);
+   box.append(stage);
+  }else box.append(E('strong','',level+'레벨'),list);
  }
  return box;
 }

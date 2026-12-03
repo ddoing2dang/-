@@ -187,3 +187,5 @@ body.matto.light:before,body.editor-view.matto.light:before{opacity:.23}
 #unlocks .unlock-unit .unlock-icon{--size:25px}
 
 #unlocks .unlock-icon.route-extra{background-image:url('unlock-route-extra.jpg')}
+
+#boardBuild{margin:12px 0;color:var(--text)}#boardBuild .board-build-level{margin-top:6px;padding:6px 10px;border-top:1px solid var(--line)}#boardBuild summary{cursor:pointer}#boardBuild .level-tip-lines{padding-inline-start:1.6em;line-height:1.6}
