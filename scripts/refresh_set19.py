@@ -6,6 +6,7 @@ import urllib.request
 from pathlib import Path
 
 from academy_tiers import URL as ACADEMY_URL, attach_academy
+from extra_guides import attach_extra
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +104,7 @@ def build():
             raise ValueError('Current ranked statistics unavailable')
     result['recommendations']=result['recommendations'][:20]
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
+    attach_extra(result,champions.values(),fetch,NOW)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch']==patch:
         for deck in result['recommendations']:
