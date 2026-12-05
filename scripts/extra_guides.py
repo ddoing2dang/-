@@ -45,7 +45,7 @@ def op_boards(fetch):
             continue
         ids=[champions[i]['key'] for i in slots]
         params=dict(page['filters'],deckId=g['id'],runId=generation['runId'],version=generation['artifactVersion'])
-        entries.append((ids,dict(source='opgg',title=g['name'],tier=g['stats']['tier'],patch=generation['patch'],url=OP+'?'+urlencode(params),sourceId=g['id'])))
+        entries.append((ids,dict(source='opgg',title=g['name'].replace('Ionic Spark','아이오닉'),tier=g['stats']['tier'],patch=generation['patch'],url=OP+'?'+urlencode(params),sourceId=g['id'])))
     return entries
 
 

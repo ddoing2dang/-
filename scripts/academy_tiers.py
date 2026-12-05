@@ -10,7 +10,7 @@ def attach_academy(result, guides, champions):
         if guide.get('set') != 19 or not guide.get('isPublic') or guide.get('tier') not in ('S', 'A', 'B', 'C'):
             continue
         url = 'https://tftacademy.com/tierlist/comps/' + guide['compSlug']
-        row = dict(title=guide['title'], tier=guide['tier'], url=url, updatedAt=guide['updated'])
+        row = dict(title=guide['title'].replace('Ionic Spark','아이오닉'), tier=guide['tier'], url=url, updatedAt=guide['updated'])
         tiers.append(row)
         keys = [unit['apiName'] for unit in guide['finalComp']]
         if all(k in names for k in keys):

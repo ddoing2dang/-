@@ -42,6 +42,13 @@ def build():
     patch = re.search(r'v(19\.\d+[a-z]?)', label)[1]
     for group in [aug] + [data[k] for k in ('championRefs','itemRefs','traitsRefs')]:
         assert group['season'] == 'set19'
+    for ref in data['traitsRefs']['traits'] + aug['augments']:
+        ref['name']=ref['name'].replace('Ionic Spark', '아이오닉')
+        if isinstance(ref.get('desc'), str):
+            ref['desc']=ref['desc'].replace('Ionic Spark', '아이오닉')
+    for item in data['itemRefs']['items']:
+        if item['name']=='Ionic Spark 상징':
+            item['name']='아이오닉 상징'
     board_keys = {slot['champion'] for g in live['guideDecks'] if g['season']=='set19' for slot in g['data']['slots']}
     champions = {c['key']:c for c in data['championRefs']['champions'] if not c.get('isHidden') or c['key'] in board_keys}
     for key, name in (('Akali', '아칼리 (True Damage)'), ('AkaliAP', '아칼리 (K/DA)')):
@@ -74,7 +81,7 @@ def build():
             if k in augments:
                 a=augments[k];rows[a['tier']-1].append(a['name'])
         carries=[[n,*v] for n,v in equipment.items()]
-        title=g['name'].replace('Ionic Spark', '이온 충격기').replace('True Damage', '트루 데미지').replace('Heartsteel', '하트스틸')
+        title=g['name'].replace('Ionic Spark', '아이오닉').replace('True Damage', '트루 데미지').replace('Heartsteel', '하트스틸')
         carries.sort(key=lambda c:(c[0] not in title,-len(c)))
         summary=[f'{level}레벨 완성 배치 · '+', '.join(units),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
         if len(summary)<3:summary.append('앞줄 · '+', '.join(n for s,n in layout.items() if int(s)<14))
