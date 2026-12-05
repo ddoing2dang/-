@@ -36,7 +36,7 @@ def op_index(html):
 
 
 def op_boards(fetch):
-    champions,page=op_index(fetch(OP))
+    champions,page=op_index(fetch(OP+'?region=kr&tier=ALL&window=24'))
     generation=page['generation']
     entries=[]
     for g in page['comps']:

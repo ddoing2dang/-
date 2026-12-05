@@ -85,32 +85,46 @@ def build():
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
     attach_academy(result, json.loads(fetch(ACADEMY_URL))['guides'], champions.values())
     previous=json.loads((ROOT/'data/latest.json').read_text())
-    report=json.loads((ROOT/'data/rank-review-19.1b.json').read_text())
-    if patch==report['patch'] and report['status']=='pending':
-        by_url={deck['url']:deck for deck in result['recommendations']}
-        # Keep the reviewed roster and list numbers until a match-level review replaces it.
-        result['recommendations']=[by_url[row['url']] for row in report['entries']]
-        result['rankReview']=report
-    else:
-        meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
-        version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
-        if meta['tft_set']=='TFTSet19' and meta['queue_id']==1100 and version['patch']+(version.get('b_patch_version') or '')==patch:
-            url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&b_patch={version.get('b_patch_version') or ''}&queue=1100&cluster_id={meta['cluster_id']}"
-            stats=json.loads(fetch(url))
-            result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'])
-            attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
-            rank_recommendations(result)
-        elif previous.get('patch')==patch and previous.get('statisticsHistory'):
-            raise ValueError('Current ranked statistics unavailable')
+    meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
+    version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
+    if (meta['tft_set']!='TFTSet19' or meta['queue_id']!=1100
+            or version['patch']+(version.get('b_patch_version') or '')!=patch):
+        raise ValueError('Missing matching subpatch')
+    url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&queue=1100&cluster_id={meta['cluster_id']}&server=KR&b_patch={version.get('b_patch_version') or ''}&days=1"
+    stats=json.loads(fetch(url))
+    start=dt.datetime.fromisoformat(version['start'].replace('Z','+00:00'))
+    end=dt.datetime.fromtimestamp(stats['updated']/1000,dt.timezone.utc)
+    if end-start<dt.timedelta(hours=26) or abs(dt.datetime.now(dt.timezone.utc)-end)>dt.timedelta(hours=6):
+        raise ValueError('Incomplete post-patch window or stale snapshot')
+    result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'],region='KR',tier='ALL',days=1)
+    attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
+    rank_recommendations(result)
+    # Publish each ranked cluster once. Never fill missing scores with editorial ranks.
+    ranked={}
+    for deck in result['recommendations']:
+        t=deck['trend']
+        if 'recommendationScore' in t:
+            ranked.setdefault(t['sourceId'],deck)
+    if len(ranked)<20:
+        raise ValueError('Fewer than 20 independent eligible clusters')
+    result['recommendations']=list(ranked.values())
+    result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
     result['recommendations']=result['recommendations'][:20]
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
     attach_extra(result,champions.values(),fetch,NOW)
+    points={'SS':4,'S':4,'A':3,'B':2,'C':1,'D':0}
+    for deck in result['recommendations']:
+        votes={'lolchess':deck['tier']}
+        votes.update({x['source']:x['tier'] for x in deck['comparisons']})
+        ratings=[points[v] for v in votes.values() if v in points]
+        if ratings:
+            deck['consensus']=dict(tier='DCBAS'[int(sum(ratings)/len(ratings)+0.5)],votes=votes)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch']==patch:
         for deck in result['recommendations']:
             entry=review['decks'].get(deck['url'])
             if entry and entry['units']==deck['units'] and entry['equipment']==deck['equipment']:
-                deck['review']={k:v for k,v in entry.items() if k not in ('title','units','equipment','source')}
+                deck['review']={k:v for k,v in entry.items() if k not in ('title','units','equipment','source','comparisonStats')}
                 deck['review']['rankSnapshot']=review['rankSnapshot']
                 deck['review']['statsEndpoint']=review['statsEndpoint']
     board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
