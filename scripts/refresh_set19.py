@@ -126,10 +126,12 @@ def build():
             featured[deck['title']] = deck
     if featured.keys()!=requested_rerolls.keys():
         raise ValueError('Missing featured reroll guide')
+    featured_keys = [d['trend']['sourceId'] for d in featured.values() if 'recommendationScore' in d['trend']]
+    if len(set(featured_keys))!=len(featured_keys):
+        raise ValueError('Featured rerolls share a ranked cluster')
+    senna = featured.pop('트루 데미지 세나')
     reserved = {d['trend']['sourceId'] for d in featured.values() if 'recommendationScore' in d['trend']}
     selected = {d['url'] for d in featured.values()}
-    if len(reserved)!=sum('recommendationScore' in d['trend'] for d in featured.values()):
-        raise ValueError('Featured rerolls share a ranked cluster')
     for key, deck in ranked.items():
         if len(selected)==20:
             break
@@ -137,7 +139,9 @@ def build():
             selected.add(deck['url'])
     if len(selected)!=20:
         raise ValueError('Fewer than 20 eligible recommendations')
+    selected.add(senna['url'])
     result['recommendations']=[d for d in result['recommendations'] if d['url'] in selected]
+    result['refreshReport']['recommendationCount']=len(selected)
     result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
     attach_extra(result,champions.values(),fetch,NOW)

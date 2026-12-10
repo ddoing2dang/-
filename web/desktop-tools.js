@@ -9,7 +9,26 @@ window.MattoPCInit=function({getData,getState,catalogs,E,toast,renderDecks}){
  function snapshot(preferApplied=false){const data=getData(),state=getState();return {patch:data.patch,publishedAt:data.publishedAt,selectedRef:preferApplied?state.deckRef:'',
   catalogs:{champions:catalogs.champions,items:catalogs.items,augments:catalogs.augments},
   decks:TFT.recommendationOrder(data).map(d=>window.TFTPortraits?.deck(d)||d).map(d=>{return {ref:d.url,rank:d.displayRank,source:d.referenceSource,patch:d.patch,title:(d.displayRank===null?d.listNumber+' · 집계 보류 · ':'')+d.title+(d.consensus?' · 종합 '+d.consensus.tier:'')+' · v'+(d.patch||'미확인'),level:d.level,units:d.units,equipment:d.equipment,carries:d.carries,augments:d.augments,conditions:d.conditions,assist:window.MattoAssist?.alternatives(d,data)||[],academyItems:d.review?.academy?.items||{},guide:d.pcGuide||null,levelTips:window.MattoPCLevelTips?.forDeck(d)||null,tips:d.tipLines||[]};})};}
- function publish(preferApplied=false){publishing=publishing.catch(()=>{}).then(async()=>{const payload=snapshot(preferApplied);const sendLegacy=()=>{const ref=requestedRef||payload.selectedRef;const chosen=payload.decks.find(d=>d.ref===ref);const decks=payload.decks.slice(0,15);if(chosen&&!decks.some(d=>d.ref===ref))decks[14]=chosen;return api.publishMini({...payload,decks});};if(legacyMini)return sendLegacy();try{return await api.publishMini(payload);}catch(e){if(payload.decks.length!==20||!String(e.message).includes('미니 창 데이터 형식 오류'))throw e;legacyMini=true;return sendLegacy();}}).then(update);return publishing;}
+ function publish(preferApplied=false){
+  publishing=publishing.catch(()=>{}).then(async()=>{
+   const payload=snapshot(preferApplied);
+   const sendLimited=count=>{
+    const chosen=payload.decks.find(d=>d.ref===(requestedRef||payload.selectedRef));
+    const decks=payload.decks.slice(0,count);
+    if(chosen&&!decks.some(d=>d.ref===chosen.ref))decks[count-1]=chosen;
+    return api.publishMini({...payload,decks});
+   };
+   const formatError=error=>String(error.message).includes('미니 창 데이터 형식 오류');
+   if(!legacyMini){
+    try{return await sendLimited(20);}catch(error){
+     if(payload.decks.length<20||!formatError(error))throw error;
+     legacyMini=true;
+    }
+   }
+   return sendLimited(15);
+  }).then(update);
+  return publishing;
+ }
  async function action(fn){toggle.disabled=true;try{await publish();update(await fn());}catch(e){toast(e.message||'미니 창을 열지 못했습니다.');}finally{toggle.disabled=false;}}
  toggle.onclick=()=>action(()=>api.toggleMini());
  window.MattoPCTools={deckButton(d){const b=E('button','mini-deck-button','▣ 이 덱 미니 창에 띄우기');b.type='button';b.onclick=()=>{requestedRef=d.url;return action(()=>api.showMini(d.url));};return b;}};
