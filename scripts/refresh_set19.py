@@ -34,6 +34,20 @@ def js(name, value):
     return f'window.{name}={compact(value)};\n'
 
 
+def qiyana_placement(guide, slots):
+    if guide['teamBuilderKey']!='457d852156dd115f9eebc657ce3dd467262e5262':
+        return slots
+    positions={'Qiyana':0,'Gragas':1,'KSante':2,'Ekko':3,'Kennen':4,
+               'Graves':7,'Evelynn':14,'Aurora':21}
+    by_key={slot['champion']:slot for slot in slots}
+    if len(slots)!=len(positions) or by_key.keys()!=positions.keys():
+        return slots
+    tank_items=by_key['Ekko'].get('items',[])
+    return [dict(by_key[key],index=index,star=2 if key=='Ekko' else by_key[key]['star'],
+                 items=tank_items if key=='Gragas' else [] if key=='Ekko' else by_key[key].get('items',[]))
+            for key,index in positions.items()]
+
+
 def build():
     data = queries('https://lolchess.gg/meta')
     aug = queries('https://lolchess.gg/augments/set19')['augmentRefs']
@@ -71,7 +85,7 @@ def build():
     seen = set()
     for g in live['guideDecks']:
         if g['season']!='set19' or g['data'].get('set')!='set19' or '요약' in g['name']:continue
-        slots=g['data']['slots']
+        slots=qiyana_placement(g,g['data']['slots'])
         if any(s['champion'] not in champions or any(k not in items for k in s.get('items',[])) for s in slots):continue
         layout={str(s['index']):champions[s['champion']]['name'] for s in slots}
         units=list(layout.values())
