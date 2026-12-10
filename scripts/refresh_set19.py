@@ -62,6 +62,11 @@ def build():
     for k,i in items.items():
         policy.append(dict(key=k,name=i['name'],ingameKey=i['ingameKey'],url=i['imageUrl'],category=next((v for flag,v in flags if i.get(flag)), 'normal')))
     catalogs = dict(champions=[dict(name=c['name'],url=c['imageUrl'],cost=c['cost'][0]) for c in champions.values()],items=policy,augments=[dict(name=a['name'],tier=a['tier']-1,url=a['imageUrl']) for a in augments.values()])
+    requested_rerolls = {
+        '룰루 애쉬 리롤': '애쉬',
+        '잭스 세라핀 리롤': '잭스',
+        '트루 데미지 세나': '세나',
+    }
     decks = []
     seen = set()
     for g in live['guideDecks']:
@@ -85,8 +90,10 @@ def build():
         carries.sort(key=lambda c:(c[0] not in title,-len(c)))
         summary=[f'{level}레벨 완성 배치 · '+', '.join(units),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
         if len(summary)<3:summary.append('앞줄 · '+', '.join(n for s,n in layout.items() if int(s)<14))
+        reroll_units=[champions[s['champion']]['name'] for s in slots
+                      if s.get('star')==3 and 0<champions[s['champion']]['cost'][0]<=3]
         seen.add(signature)
-        decks.append(dict(source='lolchess',referenceSource='lolchess',sources=['lolchess'],sourceCount=1,patch=patch,sourceTitle=title,title=title,tier=g.get('tier') or '추천',url='https://lolchess.gg/builder/guide/'+g['teamBuilderKey']+'?type=guide',rank=len(decks)+1,layout=layout,units=units,stars={str(s['index']):s.get('star',1) for s in slots},equipment=equipment,carries=carries[:3],mainCarry=carries[0][0],summons=summons,level=level,capacity=level,augments=rows,conditions=[n+' · '+i for n,v in equipment.items() for i in v if '상징' in i],layoutVerified=True,strictSourceData=True,comparisons=[],summary='\n'.join(summary),tipLines=summary,sourceTips=compact(summary),sourceAugmentTip='',trend={}))
+        decks.append(dict(source='lolchess',referenceSource='lolchess',sources=['lolchess'],sourceCount=1,patch=patch,sourceTitle=title,title=title,tier=g.get('tier') or '추천',url='https://lolchess.gg/builder/guide/'+g['teamBuilderKey']+'?type=guide',rank=len(decks)+1,layout=layout,units=units,stars={str(s['index']):s.get('star',1) for s in slots},equipment=equipment,carries=carries[:3],mainCarry=carries[0][0],summons=summons,level=level,capacity=level,augments=rows,conditions=[n+' · '+i for n,v in equipment.items() for i in v if '상징' in i],layoutVerified=True,strictSourceData=True,comparisons=[],summary='\n'.join(summary),tipLines=summary,sourceTips=compact(summary),sourceAugmentTip='',trend={},strategy='reroll' if reroll_units else 'leveling'))
     decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
     assert len(decks)>=20
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
@@ -112,11 +119,26 @@ def build():
         t=deck['trend']
         if 'recommendationScore' in t:
             ranked.setdefault(t['sourceId'],deck)
-    if len(ranked)<20:
-        raise ValueError('Fewer than 20 independent eligible clusters')
-    result['recommendations']=list(ranked.values())
+    featured = {}
+    for deck in result['recommendations']:
+        carry = requested_rerolls.get(deck['title'])
+        if carry and carry in deck['equipment'] and deck['strategy']=='reroll':
+            featured[deck['title']] = deck
+    if featured.keys()!=requested_rerolls.keys():
+        raise ValueError('Missing featured reroll guide')
+    reserved = {d['trend']['sourceId'] for d in featured.values() if 'recommendationScore' in d['trend']}
+    selected = {d['url'] for d in featured.values()}
+    if len(reserved)!=sum('recommendationScore' in d['trend'] for d in featured.values()):
+        raise ValueError('Featured rerolls share a ranked cluster')
+    for key, deck in ranked.items():
+        if len(selected)==20:
+            break
+        if key not in reserved:
+            selected.add(deck['url'])
+    if len(selected)!=20:
+        raise ValueError('Fewer than 20 eligible recommendations')
+    result['recommendations']=[d for d in result['recommendations'] if d['url'] in selected]
     result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
-    result['recommendations']=result['recommendations'][:20]
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
     attach_extra(result,champions.values(),fetch,NOW)
     points={'SS':4,'S':4,'A':3,'B':2,'C':1,'D':0}
@@ -127,11 +149,13 @@ def build():
         if ratings:
             deck['consensus']=dict(tier='DCBAS'[int(sum(ratings)/len(ratings)+0.5)],votes=votes)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
-    if review['patch']==patch:
+    if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
         for deck in result['recommendations']:
             entry=review['decks'].get(deck['url'])
             if entry and entry['units']==deck['units'] and entry['equipment']==deck['equipment']:
                 deck['review']={k:v for k,v in entry.items() if k not in ('title','units','equipment','source','comparisonStats')}
+                if review['patch']!=patch:
+                    deck['review']={'levels':entry['levels']}
                 deck['review']['rankSnapshot']=review['rankSnapshot']
                 deck['review']['statsEndpoint']=review['statsEndpoint']
     board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
