@@ -7,6 +7,7 @@ from pathlib import Path
 
 from academy_tiers import URL as ACADEMY_URL, attach_academy
 from extra_guides import attach_extra
+from weighted_tiers import attach_weighted
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +36,7 @@ def js(name, value):
 
 
 def qiyana_placement(guide, slots):
-    if guide['teamBuilderKey']!='457d852156dd115f9eebc657ce3dd467262e5262':
+    if guide['name']!='무법자 키아나 리롤':
         return slots
     positions={'Qiyana':0,'Gragas':1,'KSante':2,'Ekko':3,'Kennen':4,
                'Graves':7,'Evelynn':14,'Aurora':21}
@@ -127,6 +128,8 @@ def build():
     result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'],region='KR',tier='ALL',days=1)
     attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
     rank_recommendations(result)
+    attach_extra(result,champions.values(),fetch,NOW)
+    tier_audit=attach_weighted(result,champions.values(),fetch)
     # Publish each ranked cluster once. Never fill missing scores with editorial ranks.
     ranked={}
     for deck in result['recommendations']:
@@ -158,14 +161,6 @@ def build():
     result['refreshReport']['recommendationCount']=len(selected)
     result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
-    attach_extra(result,champions.values(),fetch,NOW)
-    points={'SS':4,'S':4,'A':3,'B':2,'C':1,'D':0}
-    for deck in result['recommendations']:
-        votes={'lolchess':deck['tier']}
-        votes.update({x['source']:x['tier'] for x in deck['comparisons']})
-        ratings=[points[v] for v in votes.values() if v in points]
-        if ratings:
-            deck['consensus']=dict(tier='DCBAS'[int(sum(ratings)/len(ratings)+0.5)],votes=votes)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
         for deck in result['recommendations']:
@@ -184,7 +179,7 @@ def build():
     team_codes={c['name']:codes[c['ingameKey'].lower()] for c in playable}
     if len(set(team_codes.values()))!=len(playable) or any(type(i)!=int or not 0<i<4096 for i in team_codes.values()):
         raise ValueError('Invalid or duplicate Set 19 planner code')
-    outputs={'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',team_codes)}
+    outputs={'data/tier-review-set19.json':compact(tier_audit),'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',team_codes)}
     for path,value in outputs.items():(ROOT/path).write_text(value.rstrip()+'\n')
 
 
