@@ -40,7 +40,7 @@ function renderItems(d){
 function renderAugments(d){
  $('content').append(element('h2','추천 증강'));
  if(d.guide?.augmentTypes?.length)$('content').append(element('p','원문 추천 유형: '+d.guide.augmentTypes.join(' · '),'muted'));
- ['실버','골드','프리즘'].forEach((tier,i)=>{const box=section(tier);if(!d.augments[i]?.length)box.append(element('p','원문 추천 없음','muted'));else for(const name of d.augments[i]){const row=element('div',undefined,'augment-row');row.append(namedIcon(record('augments',name)));box.append(row);}});
+ $('content').append(MattoCompDetails.traitPanel(d.activeTraits||[]),MattoCompDetails.augmentPanel(d.augments,payload.catalogs.augments,payload.augmentRatings));
  if(d.conditions?.length){const box=section('필수 조건');for(const c of d.conditions)box.append(element('p',c));}
  if(d.guide?.augmentNote){const box=section('원문 선택 기준');box.append(element('p',d.guide.augmentNote,'muted'));}
 }

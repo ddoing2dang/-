@@ -8,6 +8,7 @@ from pathlib import Path
 from academy_tiers import URL as ACADEMY_URL, attach_academy
 from extra_guides import attach_extra
 from weighted_tiers import attach_weighted
+from augment_ratings import attach_augment_ratings
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +162,10 @@ def build():
     result['refreshReport']['recommendationCount']=len(selected)
     result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
     for i,d in enumerate(result['recommendations'],1):d['rank']=i
+    try:
+        attach_augment_ratings(result,tier_audit,fetch)
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(f'Augment ratings unavailable: {error}')
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
         for deck in result['recommendations']:
