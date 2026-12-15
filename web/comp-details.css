@@ -39,3 +39,19 @@
 .comp-effect-section.current strong{color:#a8efc5}
 .comp-effect-section p,.comp-effect-note{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:13px;margin:0}
 .comp-effect-note{font-size:11px;color:var(--muted,#a8b5ce)}
+
+.comp-section-head strong{font-size:16px}
+.comp-trait-label strong,.comp-augment-card .comp-augment-name{font-size:13px;line-height:1.45}
+.comp-trait-steps span{font-size:11px;padding:2px 4px}
+.comp-effect-section p{font-size:14px;line-height:1.75}
+.comp-effect-note,.comp-count,.comp-muted{font-size:12px}
+.comp-expand-item.expanded{border-color:var(--accent)}
+.comp-expand-item.expanded .comp-expand-sign{background:var(--accent);color:var(--bg)}
+.light .comp-augment-group[data-rarity="0"] strong{color:#52647c}
+.light .comp-augment-group[data-rarity="1"] strong,.light .comp-grade[data-grade="S"]{color:#815308}
+.light .comp-augment-group[data-rarity="2"] strong,.light .comp-grade[data-grade="C"]{color:#6841a0}
+.light .comp-grade[data-grade="OP"]{color:#a13d16}
+.light .comp-grade[data-grade="A"]{color:#126b50}
+.light .comp-grade[data-grade="B"]{color:#275eab}
+.light .comp-grade,.light .comp-trait-steps .reached{color:#51596b}
+@media(max-width:370px){.comp-trait-grid,.comp-augment-grid{grid-template-columns:1fr}}

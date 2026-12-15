@@ -189,3 +189,60 @@ body.matto.light:before,body.editor-view.matto.light:before{opacity:.23}
 #unlocks .unlock-icon.route-extra{background-image:url('unlock-route-extra.jpg')}
 
 #boardBuild{margin:12px 0;color:var(--text)}#boardBuild .board-build-level{margin-top:6px;padding:6px 10px;border-top:1px solid var(--line)}#boardBuild summary{cursor:pointer}#boardBuild .level-tip-lines{padding-inline-start:1.6em;line-height:1.6}
+
+/* Matto · rose and ink */
+body.matto,body.editor-view.matto{
+ --bg:#15151f;--panel:#20212e;--card:#292b3a;--text:#f6f4fc;--muted:#c0c2d4;--line:#44475c;--soft:#432b40;--accent:#ffafca;--gold:#ffd18a;--action:#ffb2cc;--on-action:#341226;
+ background:linear-gradient(145deg,#271e30,transparent 540px),var(--bg);
+ font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+body.matto.light,body.editor-view.matto.light{
+ --bg:#f5f3f6;--panel:#fff;--card:#f8f7fa;--text:#252432;--muted:#5c586b;--line:#dedbe5;--soft:#fbe8ef;--accent:#96244e;--gold:#855610;--action:#99274f;--on-action:#fff;
+ background:linear-gradient(145deg,#fae9ef,transparent 540px),var(--bg)
+}
+body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.editor-view.matto.light:before{opacity:.095}
+.matto .app-header{padding-block:15px}
+.matto .brand small,.matto .section-heading small{letter-spacing:1.5px;color:var(--accent)}
+.matto .tabs{background:var(--panel);box-shadow:0 4px 16px #2014340d;padding:5px;gap:3px}
+.matto .tabs button{min-height:44px;font-size:14px;font-weight:650;line-height:1.35;word-break:keep-all}
+.matto .tabs button.active,.matto button.primary{background:var(--action);color:var(--on-action);border-color:transparent;box-shadow:none;font-weight:800}
+.matto .tabs button.active span{color:inherit}
+.matto .deck-view-tabs button{font-size:14px;min-height:44px}
+.matto .deck-view-tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.matto #deckSearch,.matto .comp-search{min-height:46px;padding:10px 14px;border-radius:12px;background:var(--panel);font-size:16px}
+.matto input::placeholder{color:var(--muted);opacity:1}
+.deck-results{display:flex;justify-content:space-between;align-items:center;min-height:40px;color:var(--muted);font-size:13px;font-weight:650;margin:0 0 8px}
+.deck-results button{color:var(--accent);background:transparent;border:0;font-weight:700;min-height:42px}
+.matto #deckList .deck-card,.matto #deckList.pc-deck-list .deck-card{border-radius:16px;border:1px solid var(--line);box-shadow:0 3px 12px #24122b08;background:var(--panel)}
+.matto #deckList .deck-title h3,.matto #deckList.pc-deck-list .deck-title h3{font-size:18px;line-height:1.45;letter-spacing:-.45px;word-break:keep-all;overflow-wrap:anywhere}
+.matto #deckList .rank-number{box-sizing:border-box;width:auto;min-width:34px;height:34px;padding:0 5px;font-size:16px;line-height:1;border:0;border-radius:10px;background:var(--soft);color:var(--accent)}
+.matto #deckList .deck-meta,.matto #deckList.pc-deck-list .deck-meta{font-size:13px;line-height:1.6;margin:8px 0 12px;overflow-wrap:anywhere}
+.rank-summary{font-weight:650}
+.rank-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;margin:8px 0 5px;border-radius:11px;background:var(--card);text-align:center}
+.rank-metrics>div+div{border-left:1px solid var(--line)}
+.rank-metrics span{display:block;font-size:12px;font-weight:600}
+.rank-metrics strong{display:block;font-size:17px;letter-spacing:-.35px;color:var(--text);line-height:1.45}
+.rank-metrics>div:first-child strong{color:var(--accent)}
+.rank-sample{font-size:12px;text-align:right}
+.matto #deckList .quick-deck-tips li,.matto #deckList .deck-choice p,.matto #boardBuild .level-tip-lines,.matto #unlocks dd{font-size:14px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere}
+.matto #deckList .deck-choice>span,.matto .favorite-count,.matto .footnote,.matto #dataStatus{font-size:13px}
+.matto #deckList summary,.matto #boardBuild summary,.matto #unlocks summary{font-size:14px;line-height:1.6;min-height:40px;padding-block:9px;cursor:pointer}
+.matto #deckList details[open]>summary,.matto #unlocks details[open]>summary{color:var(--accent)}
+.matto #deckList.pc-deck-list .pc-deck-actions button{min-height:40px;font-size:14px}
+.matto #deckList.pc-deck-list .pc-row-items>span{font-size:13px}
+.matto #deckList .deck-favorite:focus-visible,.matto summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){
+ .matto .tabs{padding:4px;gap:2px;margin-inline:8px}
+ .matto .tabs button{font-size:clamp(11px,3.25vw,14px);padding:5px 0}
+ .matto .tabs span{display:none}
+ .matto #recommend.panel{padding:12px}
+ .matto #deckList .deck-card{padding:14px}
+ .matto .deck-view-tabs{flex:1;min-width:0}
+ .matto .deck-view-tabs button{flex:1;padding-inline:5px;white-space:nowrap;font-size:13px}
+ .matto .deck-view-bar{gap:5px}
+ .matto .favorite-count{font-size:12px;flex-basis:100%}
+ .matto #deckList .deck-title h3{font-size:17px}
+ .matto #deckList summary{min-height:44px}
+ .matto #deckList .primary{min-height:48px;font-size:15px}
+}
+@media(max-width:365px){.rank-metrics strong{font-size:15px}.matto .tabs button{font-size:11px}}
