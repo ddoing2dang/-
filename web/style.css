@@ -246,3 +246,18 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
  .matto #deckList .primary{min-height:48px;font-size:15px}
 }
 @media(max-width:365px){.rank-metrics strong{font-size:15px}.matto .tabs button{font-size:11px}}
+
+/* The simulator owns the editable board; guides retain the clean preview. */
+#simBoardEditor{margin-top:18px;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);scroll-margin-top:78px;overflow:visible}
+#simBoardEditor>summary,#boardBuild .board-build-level>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;font-weight:750;min-height:44px;padding:10px 14px}
+#simBoardEditor>summary::-webkit-details-marker,#boardBuild .board-build-level>summary::-webkit-details-marker{display:none}
+#simBoardEditor>summary::after,#boardBuild .board-build-level>summary::after{content:'+';display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;width:21px;height:21px;flex:none;color:var(--accent);font-size:18px;line-height:1}
+#simBoardEditor[open]>summary::after,#boardBuild .board-build-level[open]>summary::after{content:'−'}
+#simBoardEditor[open]>summary{border-bottom:1px solid var(--line)}
+#simBoardMount{padding:10px;min-width:0}
+#simBoardMount>.preview{position:static;width:100%;min-width:0}
+#simBoardEditor .sim-edit-controls{padding:12px;min-width:0}
+#simBoardEditor .sim-edit-controls .catalog{max-height:270px;overflow:auto}
+#boardBuild .board-build-level{padding:0}
+#boardBuild .board-build-level>summary{padding-inline:8px}
+@media(max-width:600px){#simBoardMount{padding:6px}#simBoardEditor .sim-edit-controls{padding:8px}}

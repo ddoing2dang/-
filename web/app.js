@@ -8,7 +8,23 @@ const picture=(type,name,cls='portrait')=>{const c=catalogs[type].find(x=>x.name
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3000)}
 function save(){const next=JSON.stringify(state);if(next!==lastSnapshot){history.push(lastSnapshot);history=history.slice(-30);future=[];lastSnapshot=next}try{localStorage.setItem(key,next);$('saveStatus').textContent='이 기기에 자동 저장됨'}catch{$('saveStatus').textContent='저장 공간이 부족합니다. 작업 저장으로 파일을 내려받으세요.'}$('undo').disabled=!history.length;$('redo').disabled=!future.length;renderBoard()}
 function restore(value){state=TFT.normalize(JSON.parse(value));lastSnapshot=JSON.stringify(state);try{localStorage.setItem(key,lastSnapshot)}catch{}renderEditor();renderBoard();$('undo').disabled=!history.length;$('redo').disabled=!future.length}
-function tab(id){document.querySelector('.workspace').dataset.view=id;document.body.classList.toggle('editor-view',id==='editor');$('preview').hidden=id!=='editor';document.querySelectorAll('[data-editor-action]').forEach(b=>b.hidden=id!=='editor');document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.setAttribute('aria-selected',String(b.dataset.tab===id))})}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='augmentTiers')renderAugmentTiers();});
+function tab(id){
+ const workspace=document.querySelector('.workspace'),preview=$('preview'),edit=$('simBoardEditor');
+ workspace.dataset.view=id;
+ if(id==='simulator'){
+  edit.open=false;
+  $('simBoardMount').append(preview);
+ }else{
+  workspace.append(preview);
+ }
+ document.body.classList.toggle('editor-view',id==='editor'||id==='simulator');
+ preview.hidden=id!=='editor'&&id!=='simulator';
+ document.querySelectorAll('[data-editor-action]').forEach(b=>b.hidden=id!=='editor');
+ document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.setAttribute('aria-selected',String(b.dataset.tab===id));});
+}
+$('openSimEditor').onclick=()=>{tab('simulator');$('simBoardEditor').open=true;$('simBoardEditor').scrollIntoView({behavior:'smooth',block:'start'});};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.tab);if(b.dataset.tab==='augmentTiers')renderAugmentTiers();});
 function renderAugmentTiers(){MattoCompDetails.tierList($('augmentTierList'),catalogs.augments,data.augmentRatings?.patch===data.patch?data.augmentRatings:null);}
 let boardBuildDeck=null;
 function renderTips(){
@@ -175,7 +191,7 @@ function buildPanel(d,onBoard=false){
   if(onBoard){
    const stage=E('details','board-build-level');
    stage.setAttribute('name','board-build-level');
-   stage.open=level===6;
+   stage.open=false;
    stage.append(E('summary','',level+'레벨'),list);
    box.append(stage);
   }else box.append(E('strong','',level+'레벨'),list);
