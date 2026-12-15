@@ -56,6 +56,7 @@ function renderBoard(){
  const guide=data.recommendations.find(d=>d.url===state.deckRef);
  const roster=state.units.filter(u=>u.name).map(u=>u.name).sort().join('|');
  const same=guide&&guide.units.filter(n=>window.TFTPortraits?.visible(n)!==false).sort().join('|')===roster;
+  $('carryCards').append(MattoCompDetails.artifactPanel((guide?.artifactRecommendations||[]).filter(r=>state.units.some(u=>u.name===r.unit)),catalogs,data.patch));
  const rows=selected.map((r,i)=>same? [...r,...(guide.augmentSuggestions?.[i]||[])]:r);
  $('boardActiveTraits').replaceChildren(MattoCompDetails.traitPanel(MattoCompDetails.activeTraits(state.units)));
  $('boardAugments').replaceChildren(MattoCompDetails.augmentPanel(rows,catalogs.augments,ratings,selected));
@@ -163,6 +164,7 @@ function alternativesPanel(d,unit){
   for(const item of assist.find(r=>r.unit===name)?.items||[])if(!main.includes(item.name)&&!alternatives.has(item.name))alternatives.set(item.name,item.note);
   const line=E('div','core-alt-line');line.append(E('span','','추천 대체템'));for(const [item,note]of [...alternatives].slice(0,4)){const im=picture('items',item);im.title=item+' · '+note;line.append(im);}if(!alternatives.size)line.append(E('span','core-alt-empty','—'));row.append(line);box.append(row);
  }
+ if(!unit)box.append(MattoCompDetails.artifactPanel(d.artifactRecommendations,catalogs,data.patch));
  return box;
 }
 function appendDeckChanges(card,d){

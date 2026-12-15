@@ -10,6 +10,7 @@ from extra_guides import attach_extra
 from weighted_tiers import attach_weighted
 from augment_ratings import attach_augment_ratings
 from effect_text import effect_text, trait_effects
+from artifact_guides import attach_artifacts
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -167,6 +168,7 @@ def build():
         attach_augment_ratings(result,tier_audit,fetch)
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f'Augment ratings unavailable: {error}')
+    attach_artifacts(result)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
         for deck in result['recommendations']:

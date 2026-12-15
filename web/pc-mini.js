@@ -27,7 +27,7 @@ function renderLevels(d){
  else $('content').append(element('p','현재 원문과 일치하는 레벨별 요약이 아직 준비되지 않았습니다.','muted'));
 }
 function renderItems(d){
- $('content').append(element('h2','핵심 아이템'));
+ $('content').append(element('h2','핵심 아이템'),MattoCompDetails.artifactPanel(d.artifactRecommendations,payload.catalogs,payload.patch));
  const normal=new Set((payload.catalogs.items||[]).filter(i=>i.category==='normal').map(i=>i.name));
  for(const name of new Set([...(d.carries||[]).map(c=>c[0]),...Object.keys(d.equipment)])){
   const main=d.equipment[name]||[],box=element('div',undefined,'core-item-entry'),head=element('div',undefined,'core-item-head'),champ=element('div',undefined,'core-unit');

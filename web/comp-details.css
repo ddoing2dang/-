@@ -55,3 +55,12 @@
 .light .comp-grade[data-grade="B"]{color:#275eab}
 .light .comp-grade,.light .comp-trait-steps .reached{color:#51596b}
 @media(max-width:370px){.comp-trait-grid,.comp-augment-grid{grid-template-columns:1fr}}
+
+.comp-artifacts{margin:12px 0;padding:10px;border:1px solid var(--line);background:var(--panel,var(--bg));border-radius:12px;min-width:0;grid-column:1/-1}
+.comp-artifacts h3{color:var(--gold,var(--accent));font-size:15px;margin:0 0 4px}
+.comp-artifact-row{padding:10px 0;border-top:1px solid var(--line);margin-top:8px;min-width:0}
+.comp-artifact-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--text)}
+.comp-artifact-head .comp-icon{width:32px;height:32px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.comp-artifact-head strong:last-child{color:var(--gold,var(--accent))}
+.comp-artifact-replace,.comp-artifact-stats{font-size:12px;line-height:1.6;margin-top:4px;color:var(--text)}
+.comp-artifact-source{font-size:11px;color:var(--accent);overflow-wrap:anywhere}

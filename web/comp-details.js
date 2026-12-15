@@ -147,6 +147,25 @@ window.MattoCompDetails=(()=>{
   box.append(element('p','comp-muted',ratings?'전체 메타 '+ratings.patch+' 티어 · 덱별 추천은 상황에 맞게 선택':'증강 티어 자료 없음'));
   return box;
  }
+ function artifactPanel(rows,catalogs,patch){
+  const list=(rows||[]).filter(r=>r.patch===patch);
+  const host=element('div','comp-artifacts');
+  if(!list.length){host.hidden=true;return host;}
+  host.append(element('h3','','핵심 유물 추천'));
+  host.append(element('p','comp-muted','유물 획득 시 선택 · 기본 3신기는 유지 · 장착 기물 단위 통계 (덱 전용 아님)'));
+  for(const r of list){
+   const item=catalogs.items.find(x=>x.name===r.item&&x.category==='artifact');
+   if(!item)continue;
+   const unit=catalogs.champions.find(x=>x.name===r.unit);
+   const row=element('div','comp-artifact-row'),head=element('div','comp-artifact-head');
+   head.append(originalIcon([unit?.url],r.unit),element('strong','',r.unit),element('span','','→'),originalIcon([item.url],r.item),element('strong','',r.item));
+   row.append(head,element('p','comp-artifact-replace',r.augment+' · '+(r.replace?r.replace+' 대신 장착':'아이템 빈칸 또는 역할에 맞게 교체')));
+   row.append(element('p','comp-artifact-stats','순방 '+r.top4.toFixed(1)+'% · 1위 '+r.win.toFixed(1)+'% · 평균 '+r.average.toFixed(2)+'등 · '+r.games.toLocaleString('ko-KR')+'게임'));
+   const a=element('a','comp-artifact-source','OP.GG '+patch+' · 글로벌 랭크 전체 티어');a.href=r.source;a.target='_blank';a.rel='noopener noreferrer';row.append(a);
+   host.append(row);
+  }
+  return host;
+ }
  function tierList(host,catalogs,ratings){
   host.replaceChildren();
   let selected=0;
@@ -174,5 +193,5 @@ window.MattoCompDetails=(()=>{
   input.oninput=draw;
   host.append(tabs,input,list);draw();
  }
- return {activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect};
+ return {activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();
