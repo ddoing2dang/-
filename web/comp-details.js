@@ -23,17 +23,8 @@ window.MattoCompDetails=(()=>{
   load();
   return image;
  }
- function showEffect({name,icon,subtitle,description,sections=[],note}){
-  const previous=document.querySelector('.comp-effect-dialog');
-  if(previous){if(previous.open)previous.close();previous.remove();}
-  const dialog=element('dialog','comp-effect-dialog');
-  dialog.setAttribute('aria-label',name+' 효과');
-  const head=element('div','comp-effect-head');
-  head.append(icon);
-  const heading=element('div','comp-effect-heading');
-  heading.append(element('strong','',name),element('span','comp-effect-subtitle',subtitle));
-  const close=element('button','comp-effect-close','닫기');close.type='button';close.onclick=()=>dialog.close();
-  head.append(heading,close);dialog.append(head);
+ let effectId=0;
+ function effectBody({description,sections=[],note}){
   const body=element('div','comp-effect-body');
   for(const section of sections){
    const part=element('section','comp-effect-section'+(section.current?' current':''));
@@ -46,16 +37,26 @@ window.MattoCompDetails=(()=>{
   }
   if(!description&&!sections.length)body.append(element('p','comp-effect-note','확인된 효과 설명이 없습니다.'));
   if(note)body.append(element('p','comp-effect-note',note));
-  dialog.append(body);document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
-  dialog.showModal();close.focus();
+  return body;
+ }
+ function expandable(card,render){
+  const item=element('div','comp-expand-item'),content=element('div','comp-expand-content');
+  content.id='comp-effect-'+(++effectId);content.hidden=true;
+  const toggle=element('span','comp-expand-sign','+');toggle.setAttribute('aria-hidden','true');
+  card.append(toggle);card.setAttribute('aria-expanded','false');card.setAttribute('aria-controls',content.id);
+  card.onclick=()=>{
+   const open=content.hidden;
+   if(open&&!content.childElementCount)content.append(render());
+   content.hidden=!open;item.classList.toggle('expanded',open);
+   card.setAttribute('aria-expanded',String(open));toggle.textContent=open?'−':'+';
+  };
+  item.append(card,content);return item;
  }
  function currentBreakpoint(t){
   return Math.max(0,...t.thresholds.filter(n=>n>0&&n<=t.count));
  }
  function traitEffect(t){
-  const stage=currentBreakpoint(t),counts=t.key==='KDA'?'별 합계 ':'';
+  const stage=currentBreakpoint(t);
   const effects=t.effects||{},sections=[];
   if(effects[stage])sections.push({title:'현재 '+stage+'단계 효과',text:effects[stage],current:true});
   else if(new Set(t.thresholds.filter(n=>n>0)).size>1)sections.push({title:'현재 '+stage+'단계',text:'단계별 수치는 원문에서 별도로 확인되지 않았습니다.',current:true});
@@ -65,12 +66,12 @@ window.MattoCompDetails=(()=>{
    const prior=[...new Set(t.thresholds)].filter(n=>n>0&&n<stage&&effects[n]&&(t.key!=='BeachPop'||n===5));
    if(prior.length)sections.push({title:'함께 적용되는 이전 단계',text:prior.map(n=>n+'단계 · '+effects[n]).join('\n\n')});
   }
-  showEffect({name:t.name,icon:originalIcon([t.url],t.name),subtitle:counts+t.count+' · 활성 '+stage+'단계',description:t.description,sections,
+  return effectBody({description:t.description,sections,
    note:t.key==='Collab'?'콜라보는 실제 게임에서 선택된 챔피언 기준으로 확인하세요.':t.key==='TrueDamage'?'A/B면 및 프리즘 발동 여부는 실제 게임에서 확인하세요.':'배치에서 달성한 단계 기준 · 전투 중 변동 수치는 게임에서 확인'});
  }
  function augmentEffect(name,tier,catalogs,ratings){
-  const record=catalogs.find(x=>x.name===name&&x.tier===tier),row=ratings?.records?.[tier+':'+name];
-  showEffect({name,icon:originalIcon([...(row?.icons||[]),record?.url],name),subtitle:rarities[tier]+' · '+gradeFor(name,tier,ratings)+' 티어',description:record?.description});
+  const record=catalogs.find(x=>x.name===name&&x.tier===tier);
+  return effectBody({description:record?.description});
  }
  function deckUnits(deck){
   return Object.entries(deck.layout||{}).map(([slot,name])=>({name,star:deck.stars?.[slot]??2,items:deck.equipment?.[name]||[]}));
@@ -110,7 +111,7 @@ window.MattoCompDetails=(()=>{
    const steps=element('div','comp-trait-steps');
    for(const step of new Set(t.thresholds.filter(n=>n>0)))steps.append(element('span',step===currentBreakpoint(t)?'on':step<t.count?'reached':'',String(step)));
    text.append(steps);card.append(text,element('b','comp-trait-number',String(t.count)));
-   card.type='button';card.title=t.name+' 효과 보기';card.setAttribute('aria-label',t.name+' '+currentBreakpoint(t)+'단계 효과 보기');card.onclick=()=>traitEffect(t);grid.append(card);
+   card.type='button';card.title=t.name+' 효과 보기';card.setAttribute('aria-label',t.name+' '+currentBreakpoint(t)+'단계 효과 보기');grid.append(expandable(card,()=>traitEffect(t)));
   }
   if(!traits.length)grid.append(element('p','muted','활성 시너지 없음'));
   host.append(grid,element('p','comp-muted','배치·별 등급·상징 기준 · 콜라보 등 선택형 특성은 게임에서 확인'));
@@ -122,11 +123,11 @@ window.MattoCompDetails=(()=>{
  }
  function augmentCard(name,tier,catalogs,ratings,selected=false){
   const record=catalogs.find(x=>x.name===name&&x.tier===tier),row=ratings?.records?.[tier+':'+name];
-  const card=element('button','comp-augment-card');card.type='button';card.title=name+' 효과 보기';card.setAttribute('aria-label',name+' 효과 보기');card.onclick=()=>augmentEffect(name,tier,catalogs,ratings);
+  const card=element('button','comp-augment-card');card.type='button';card.title=name+' 효과 보기';card.setAttribute('aria-label',name+' 효과 보기');
   card.append(originalIcon([...(row?.icons||[]),record?.url],name),element('span','comp-augment-name',name));
   if(selected)card.append(element('span','comp-selected','✓'));
   const grade=gradeFor(name,tier,ratings),badge=element('b','comp-grade',grade);
-  badge.dataset.grade=grade;card.append(badge);return card;
+  badge.dataset.grade=grade;card.append(badge);return expandable(card,()=>augmentEffect(name,tier,catalogs,ratings));
  }
  function sortNames(names,tier,ratings){
   const score=n=>{const i=grades.indexOf(gradeFor(n,tier,ratings));return i<0?grades.length:i;};

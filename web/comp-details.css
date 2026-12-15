@@ -17,20 +17,22 @@
 #guideBoard .board-bottom{grid-template-columns:1fr}
 @media(max-width:450px){.tabs button{font-size:11px;padding-inline:2px}}
 
-/* Click/tap tooltips shared by the editor, guide, tier list and mini window. */
+/* Inline expand/collapse effects shared by all views. */
 .comp-trait-card,.comp-augment-card{text-align:left;cursor:pointer;font:inherit;min-height:44px}
 .comp-trait-card:hover,.comp-augment-card:hover{border-color:var(--accent,#d0a0ff);background:var(--soft,#2b3044)}
 .comp-trait-card:focus-visible,.comp-augment-card:focus-visible{outline:2px solid var(--accent,#d0a0ff);outline-offset:2px}
 .comp-trait-steps .reached{color:#94b8a3}
 .comp-trait-steps .on{box-shadow:0 0 0 1px #87d2a3;font-weight:800}
-.comp-effect-dialog{background:var(--panel,var(--bg,#151827));color:var(--text,#eff3fc);border:1px solid var(--line,#45526a);border-radius:15px;padding:0;width:min(420px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);overflow:auto;box-shadow:0 14px 60px #0009;overscroll-behavior:contain;-webkit-app-region:no-drag}
-.comp-effect-dialog::backdrop{background:#080a12b8}
-.comp-effect-head{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line,#45526a);position:sticky;top:0;background:var(--panel,var(--bg,#151827));z-index:1}
-.comp-effect-head .comp-icon{width:44px;height:44px;object-fit:contain;flex:none;background:#434b60;border-radius:8px;padding:3px}
-.comp-effect-heading{flex:1;min-width:0;overflow-wrap:anywhere}.comp-effect-heading strong{display:block;font-size:17px;line-height:1.4}
-.comp-effect-subtitle{display:block;font-size:12px;color:var(--gold,var(--accent,#ebbd8b));margin-top:3px}
-.comp-effect-close{min-width:48px;padding:7px 9px;flex:none}
-.comp-effect-body{padding:12px;display:grid;gap:10px}
+.comp-trait-grid,.comp-augment-grid{align-items:start}
+.comp-expand-item{min-width:0;border-radius:10px}
+.comp-expand-item>.comp-trait-card,.comp-expand-item>.comp-augment-card{width:100%}
+.comp-expand-item.expanded{grid-column:1/-1;border:1px solid var(--line,#45526a);background:var(--panel,var(--bg,#151827))}
+.comp-expand-item.expanded>.comp-trait-card,.comp-expand-item.expanded>.comp-augment-card{border:0;border-radius:9px 9px 0 0}
+.comp-expand-sign{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:5px;border:1px solid var(--line,#45526a);color:var(--accent,#d0a0ff);font-size:16px;font-weight:800;line-height:1}
+.comp-expand-content[hidden]{display:none!important}
+.comp-expand-content{border-top:1px solid var(--line,#45526a)}
+@media(max-width:750px){.comp-expand-sign{width:15px;height:16px;font-size:14px}}
+.comp-effect-body{padding:8px;display:grid;gap:10px}
 .comp-effect-section{padding:11px;border-radius:9px;background:var(--card,var(--soft,#202a3a));border:1px solid var(--line,#45526a)}
 .comp-effect-section.current{border-color:#64b38b;background:#224039;color:#e0fce6}
 .comp-effect-section strong{display:block;font-size:12px;margin-bottom:5px;color:var(--gold,var(--accent,#ebbd8b))}
