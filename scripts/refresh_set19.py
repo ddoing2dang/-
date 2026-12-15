@@ -9,6 +9,7 @@ from academy_tiers import URL as ACADEMY_URL, attach_academy
 from extra_guides import attach_extra
 from weighted_tiers import attach_weighted
 from augment_ratings import attach_augment_ratings
+from effect_text import effect_text, trait_effects
 from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +78,7 @@ def build():
     flags = [('isEmblem','emblem'),('isArtifact','artifact'),('isRadiant','radiant'),('isFromItem','component'),('isSupport','support')]
     for k,i in items.items():
         policy.append(dict(key=k,name=i['name'],ingameKey=i['ingameKey'],url=i['imageUrl'],category=next((v for flag,v in flags if i.get(flag)), 'normal')))
-    catalogs = dict(champions=[dict(name=c['name'],url=c['imageUrl'],cost=c['cost'][0]) for c in champions.values()],items=policy,augments=[dict(name=a['name'],tier=a['tier']-1,url=a['imageUrl']) for a in augments.values()])
+    catalogs = dict(champions=[dict(name=c['name'],url=c['imageUrl'],cost=c['cost'][0]) for c in champions.values()],items=policy,augments=[dict(name=a['name'],tier=a['tier']-1,url=a['imageUrl'],description=effect_text(a.get('desc'))) for a in augments.values()])
     requested_rerolls = {
         '룰루 애쉬 리롤': '애쉬',
         '잭스 세라핀 리롤': '잭스',
@@ -176,7 +177,7 @@ def build():
                     deck['review']={'levels':entry['levels']}
                 deck['review']['rankSnapshot']=review['rankSnapshot']
                 deck['review']['statsEndpoint']=review['statsEndpoint']
-    board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],description=re.sub('<[^>]+>',' ',t.get('desc','')),thresholds=[s['min'] for s in t.get('styles',[])]) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
+    board=dict(season=19,source='https://lolchess.gg/meta',snapshotDate=NOW[:10],traits=[dict(key=t['key'],name=t['name'],url=t['imageUrl'],thresholds=[s['min'] for s in t.get('styles',[])],**trait_effects(t)) for t in traits],champions=[dict(key=c['key'],name=c['name'],traits=c['traits']) for c in champions.values()],emblems={i['name']:t['key'] for i in items.values() for t in traits if i.get('isEmblem') and i['name']==t['name']+' 상징'},recipes=[dict(name=i['name'],parts=[items[k]['name'] for k in i['compositions']]) for i in items.values() if len(i.get('compositions',[]))==2 and all(k in items for k in i['compositions'])])
     planner=json.loads(fetch('https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'))
     codes=json.loads((ROOT/'data/team-planner-set19.json').read_text())['codes']
     codes.update({r['character_id'].lower():r['team_planner_code'] for r in planner.get('TFTSet19',[]) if r.get('team_planner_code')})
