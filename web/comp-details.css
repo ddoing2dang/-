@@ -64,3 +64,16 @@
 .comp-artifact-head strong:last-child{color:var(--gold,var(--accent))}
 .comp-artifact-replace,.comp-artifact-stats{font-size:12px;line-height:1.6;margin-top:4px;color:var(--text)}
 .comp-artifact-source{font-size:11px;color:var(--accent);overflow-wrap:anywhere}
+
+/* Keep disclosures anchored in their original grid cells. */
+.comp-expand-item.expanded{grid-column:auto;box-shadow:inset 0 0 0 1px var(--accent);border:0}
+.comp-augment-grid,.comp-trait-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+#augmentTiers .comp-augment-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.comp-expand-item .comp-augment-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;min-height:50px;position:relative;text-align:left}
+.comp-augment-card .comp-selected{position:absolute;left:3px;top:1px;background:var(--panel);border-radius:50%;padding:0 3px}
+.comp-augment-card .comp-augment-name{writing-mode:horizontal-tb;word-break:keep-all;overflow-wrap:break-word;line-height:1.5;white-space:normal;min-width:0}
+#augmentTiers .comp-augment-name{font-size:14px}
+#augmentTiers .comp-augment-card .comp-grade{display:none}
+#augmentTiers .comp-expand-sign{grid-column:4}
+.comp-expand-content,.comp-effect-body,.comp-effect-section{min-width:0}
+.comp-expand-item.expanded>.comp-augment-card,.comp-expand-item.expanded>.comp-trait-card{border:1px solid var(--accent)}

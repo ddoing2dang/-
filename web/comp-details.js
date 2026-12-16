@@ -44,8 +44,17 @@ window.MattoCompDetails=(()=>{
   content.id='comp-effect-'+(++effectId);content.hidden=true;
   const toggle=element('span','comp-expand-sign','+');toggle.setAttribute('aria-hidden','true');
   card.append(toggle);card.setAttribute('aria-expanded','false');card.setAttribute('aria-controls',content.id);
+  function collapse(){
+   content.hidden=true;item.classList.remove('expanded');
+   card.setAttribute('aria-expanded','false');toggle.textContent='+';
+  }
+  item.addEventListener('matto-collapse',collapse);
   card.onclick=()=>{
    const open=content.hidden;
+   if(open){
+    const scope=item.closest('.comp-tier-list,.comp-augment-panel,.comp-traits')||item.parentElement;
+    scope.querySelectorAll('.comp-expand-item.expanded').forEach(other=>other.dispatchEvent(new Event('matto-collapse')));
+   }
    if(open&&!content.childElementCount)content.append(render());
    content.hidden=!open;item.classList.toggle('expanded',open);
    card.setAttribute('aria-expanded',String(open));toggle.textContent=open?'−':'+';
@@ -191,7 +200,9 @@ window.MattoCompDetails=(()=>{
    tabs.append(button);
   });
   input.oninput=draw;
-  host.append(tabs,input,list);draw();
+  host.append(tabs,input);
+  if(ratings?.kind==='editorial')host.append(element('p','comp-muted',ratings.patch+' · SeeMeta 공략 등급 · 경기 통계와 별도'));
+  host.append(list);draw();
  }
  return {activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();

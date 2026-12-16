@@ -172,6 +172,10 @@ def build():
         attach_augment_ratings(result,tier_audit,fetch)
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f'Augment ratings unavailable: {error}')
+        if patch=='19.2':
+            fallback=json.loads((ROOT/'data/augment-ratings-19.2.json').read_text())
+            if fallback['patch']==patch:
+                result['augmentRatings']=fallback
     attach_artifacts(result)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
