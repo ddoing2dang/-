@@ -115,67 +115,19 @@ def build():
     decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
     assert len(decks)>=20
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
-    if patch=='19.2':
-        from world_release import apply
-        tier_audit=apply(result,ROOT)
-    else:
-        attach_academy(result, json.loads(fetch(ACADEMY_URL))['guides'], champions.values())
-        previous=json.loads((ROOT/'data/latest.json').read_text())
-        meta=json.loads(fetch('https://api-hc.metatft.com/tft-comps-api/comps_data'))
-        version=json.loads(fetch('https://api-hc.metatft.com/tft-stat-api/patch'))
-        if (meta['tft_set']!='TFTSet19' or meta['queue_id']!=1100
-                or version['patch']+(version.get('b_patch_version') or '')!=patch):
-            raise ValueError('Missing matching subpatch')
-        url=f"https://api-hc.metatft.com/tft-comps-api/comps_stats?patch={version['patch']}&queue=1100&cluster_id={meta['cluster_id']}&server=KR&b_patch={version.get('b_patch_version') or ''}&days=1"
-        stats=json.loads(fetch(url))
-        start=dt.datetime.fromisoformat(version['start'].replace('Z','+00:00'))
-        end=dt.datetime.fromtimestamp(stats['updated']/1000,dt.timezone.utc)
-        if end-start<dt.timedelta(hours=26) or abs(dt.datetime.now(dt.timezone.utc)-end)>dt.timedelta(hours=6):
-            raise ValueError('Incomplete post-patch window or stale snapshot')
-        result['sources']['metatft']=dict(patch=patch,statsEndpoint=url,patchStart=version['start'],region='KR',tier='ALL',days=1)
-        attach_trends(result,meta,stats,{c['ingameKey']:c for c in champions.values()},previous)
-        rank_recommendations(result)
-        attach_extra(result,champions.values(),fetch,NOW)
-        tier_audit=attach_weighted(result,champions.values(),fetch)
-        # Publish each ranked cluster once. Never fill missing scores with editorial ranks.
-        ranked={}
-        for deck in result['recommendations']:
-            t=deck['trend']
-            if 'recommendationScore' in t:
-                ranked.setdefault(t['sourceId'],deck)
-        featured = {}
-        for deck in result['recommendations']:
-            carry = requested_rerolls.get(deck['title'])
-            if carry and carry in deck['equipment'] and deck['strategy']=='reroll':
-                featured[deck['title']] = deck
-        if featured.keys()!=requested_rerolls.keys():
-            raise ValueError('Missing featured reroll guide')
-        featured_keys = [d['trend']['sourceId'] for d in featured.values() if 'recommendationScore' in d['trend']]
-        if len(set(featured_keys))!=len(featured_keys):
-            raise ValueError('Featured rerolls share a ranked cluster')
-        senna = featured.pop('트루 데미지 세나')
-        reserved = {d['trend']['sourceId'] for d in featured.values() if 'recommendationScore' in d['trend']}
-        selected = {d['url'] for d in featured.values()}
-        for key, deck in ranked.items():
-            if len(selected)==20:
-                break
-            if key not in reserved:
-                selected.add(deck['url'])
-        if len(selected)!=20:
-            raise ValueError('Fewer than 20 eligible recommendations')
-        selected.add(senna['url'])
-        result['recommendations']=[d for d in result['recommendations'] if d['url'] in selected]
-        result['refreshReport']['recommendationCount']=len(selected)
-        result['refreshReport']['sourceReports'].append(dict(id='metatft',collected=len(ranked),status='ranked'))
-        for i,d in enumerate(result['recommendations'],1):d['rank']=i
+    from lolchess_top import apply
+    previous=json.loads((ROOT/'data/latest.json').read_text())
+    tier_audit=apply(result,champions.values(),previous,fetch)
     try:
         attach_augment_ratings(result,tier_audit,fetch)
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f'Augment ratings unavailable: {error}')
-        if patch=='19.2':
+        if patch in ('19.2','19.2b'):
             fallback=json.loads((ROOT/'data/augment-ratings-19.2.json').read_text())
             if fallback['patch']==patch:
                 result['augmentRatings']=fallback
+            elif fallback['patch']=='19.2':
+                result['referenceAugmentRatings']=fallback
     attach_artifacts(result)
     review=json.loads((ROOT/'data/review-set19.json').read_text())
     if review['patch'].rstrip('abcdefghijklmnopqrstuvwxyz')==patch.rstrip('abcdefghijklmnopqrstuvwxyz'):
