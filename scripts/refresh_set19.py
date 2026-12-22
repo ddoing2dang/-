@@ -147,6 +147,8 @@ def build():
     team_codes={c['name']:codes[c['ingameKey'].lower()] for c in playable}
     if len(set(team_codes.values()))!=len(playable) or any(type(i)!=int or not 0<i<4096 for i in team_codes.values()):
         raise ValueError('Invalid or duplicate Set 19 planner code')
+    from server_coach import attach
+    attach(result,{c['ingameKey']:c['name'] for c in champions.values()},fetch)
     outputs={'data/tier-review-set19.json':compact(tier_audit),'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',team_codes)}
     for path,value in outputs.items():(ROOT/path).write_text(value.rstrip()+'\n')
 
