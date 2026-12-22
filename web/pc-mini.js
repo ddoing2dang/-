@@ -1,7 +1,7 @@
 'use strict';
 const api=window.MattoDesktop,$=id=>document.getElementById(id);
 const element=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-let payload=null,settings={},tab='levels',chosenLevel=null,lastRef='',pinPending=false,suppressPinClick=false;
+let payload=null,settings={},tab='levels',chosenPlan=null,lastRef='',pinPending=false,suppressPinClick=false;
 const deck=()=>payload?.decks.find(d=>d.ref===payload.selectedRef)||payload?.decks[0];
 function error(e){$('error').textContent=e?.message||'미니 창을 불러오지 못했습니다.';$('error').hidden=false;}
 async function request(fn){try{await fn();$('error').hidden=true;}catch(e){error(e);}}
@@ -17,14 +17,18 @@ function record(type,name){return payload?.catalogs?.[type]?.find(r=>r.name===na
 function section(title){const box=element('section');box.append(element('h3',title));$('content').append(box);return box;}
 function roster(parent,units){const row=element('div',undefined,'unit-list');for(const unit of units.filter(u=>window.TFTPortraits?.visible(typeof u==='string'?u:u.name)!==false))row.append(picture(typeof unit==='string'?record('champions',unit):unit,true));parent.append(row);}
 function sourceNote(plan){return `${plan.source==='opgg'?'OP.GG':'TFT Academy'} · ${plan.match||'원문 구성'} · 패치 ${plan.patch||payload.patch}${plan.source==='opgg'?' · 핫픽스 반영 미확인':''}`;}
-function renderLevels(d){
+function renderCoach(d){
+ const plans=d.levelTips?.plans||{'핵심 판단':d.tips||[]};
  const tabs=element('div',undefined,'level-tabs');
- if(!['6','7','8','9','10'].includes(chosenLevel))chosenLevel=String(d.level);
- for(const level of [6,7,8,9,...(d.level===10?[10]:[])]){const b=element('button',level+'레벨');b.setAttribute('aria-pressed',String(chosenLevel===String(level)));b.onclick=()=>{chosenLevel=String(level);renderDetail();};tabs.append(b);}
- $('content').append(tabs,element('h2',chosenLevel+'레벨 · 꿀팁 3줄'));
- const lines=d.levelTips?.levels?.[chosenLevel];
- if(lines?.length===3){const list=element('ol',undefined,'level-tip-lines');for(const line of lines)list.append(element('li',line));$('content').append(list);}
- else $('content').append(element('p','현재 원문과 일치하는 레벨별 요약이 아직 준비되지 않았습니다.','muted'));
+ if(!Object.hasOwn(plans,chosenPlan))chosenPlan=Object.keys(plans)[0];
+ for(const name of Object.keys(plans)){
+  const b=element('button',name);
+  b.setAttribute('aria-pressed',String(name===chosenPlan));
+  b.onclick=()=>{chosenPlan=name;renderDetail();};tabs.append(b);
+ }
+ const list=element('ol',undefined,'level-tip-lines');
+ for(const line of plans[chosenPlan]||[])list.append(element('li',line));
+ $('content').append(tabs,list);
 }
 function renderItems(d){
  $('content').append(element('h2','핵심 아이템'),MattoCompDetails.artifactPanel(d.artifactRecommendations,payload.catalogs,payload.patch));
@@ -47,20 +51,20 @@ function renderAugments(d){
 function renderDetail(){
  const d=deck();if(!d)return;$('content').replaceChildren();
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
- if(tab==='levels')renderLevels(d);else if(tab==='items')renderItems(d);else if(tab==='augments')renderAugments(d);else{
+ if(tab==='levels')renderCoach(d);else if(tab==='items')renderItems(d);else if(tab==='augments')renderAugments(d);else{
   $('content').append(element('h2','총 요약 · 3줄'));const lines=d.levelTips?.summary||d.tips||[];const list=element('ol',undefined,'level-tip-lines');for(const line of lines)list.append(element('li',line));$('content').append(list);if(!lines.length)$('content').append(element('p','현재 공략의 요약이 준비되지 않았습니다.','muted'));
  }
  $('content').scrollTop=0;$('sourceNote').textContent='공략 기준: '+(d.source==='lolchess'?'LoLCHESS':'TFT Academy')+' · '+(d.patch||payload.patch)+' · '+(d.guide?.updatedAt?.slice(0,10)||payload.publishedAt.slice(0,10))+' · 배치·아이템 기반 운영 팁';
 }
 function render(){
  const d=deck();if(!d)return;
- if(lastRef!==d.ref){chosenLevel=String(d.level);lastRef=d.ref;}
+ if(lastRef!==d.ref){chosenPlan=null;lastRef=d.ref;}
  $('deckSelect').textContent=d.title+' ▾';$('deckSelect').title=d.title;
  $('deckMenu').replaceChildren();for(const x of payload.decks){const label=Number.isInteger(x.rank)?`${x.rank}. ${x.title}`:x.title;const b=element('button',label);b.type='button';b.dataset.ref=x.ref;b.setAttribute('aria-pressed',String(x.ref===d.ref));b.onclick=()=>request(async()=>{closeDeckMenu();await api.selectDeck(x.ref);});$('deckMenu').append(b);}
  $('levelBadge').textContent=d.level+'레벨';$('roster').replaceChildren();for(const n of d.units)$('roster').append(picture(record('champions',n)));
  const priority=d.guide?.priority||[];const fallback=d.carries?.[0]?.slice(1)||[];
  $('priorityLabel').textContent=priority.length?'우선 아이템':'핵심 아이템';$('priorityIcons').replaceChildren();for(const r of (priority.length?priority:fallback.map(n=>record('items',n))).slice(0,3)){const p=picture(r);$('priorityIcons').append(...p.childNodes);}
- $('pivotQuick').title='레벨별 빌드업 열기';$('patch').textContent='패치 '+payload.patch;renderDetail();
+ $('pivotQuick').title='운영 코치 열기';$('patch').textContent='패치 '+payload.patch;renderDetail();
 }
 function closeDeckMenu(){$('deckMenu').hidden=true;$('deckSelect').setAttribute('aria-expanded','false');}
 function updateState(next){settings=next;if(next.collapsed||next.visible===false)closeDeckMenu();$('mainWindowToggle').hidden=typeof api?.toggleMainWindow!=='function';$('mainWindowToggle').textContent=next.mainHidden?'메인 창 다시 보기':'메인 창 숨기기';$('mainWindowToggle').setAttribute('aria-pressed',String(!!next.mainHidden));const pinned=!!next.pinned;$('pin').setAttribute('aria-pressed',String(pinned));$('pin').textContent=pinPending?'…':pinned?'고정':'해제';$('pin').setAttribute('aria-busy',String(pinPending));$('pin').setAttribute('aria-label',pinned?'항상 위 고정 켜짐':'항상 위 고정 꺼짐');$('pin').title=api?.miniVersion===2?(pinned?'항상 위 고정 켜짐 · 눌러서 해제':'항상 위 고정 꺼짐 · 눌러서 고정'):'고정 전환은 Windows 1.7.4 설치 후 사용할 수 있습니다.';$('pin').disabled=api?.miniVersion!==2||pinPending;document.body.classList.toggle('expanded',!!next.expanded);document.body.classList.toggle('collapsed',!!next.collapsed);$('detail').hidden=!next.expanded;$('expand').textContent=next.expanded?'접기 ‹':'상세보기 ›';$('expand').setAttribute('aria-expanded',String(!!next.expanded));$('opacity').value=String(Math.round(next.opacity*100));$('collapse').textContent=next.collapsed?'+':'−';$('collapse').title=next.collapsed?'미니 창 펼치기':'한 줄로 접기';$('collapse').setAttribute('aria-label',$('collapse').title);}
