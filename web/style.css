@@ -320,3 +320,26 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-actions-footer{grid-area:2/2}
  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) #deckTips{grid-area:3/2;place-self:stretch;margin:0}
 }
+
+@media(min-width:1360px){
+ body.desktop-board .workspace[data-view="recommend"]{
+  max-width:min(1480px,calc(100% - clamp(240px,16vw,300px)));
+  margin-left:max(0px,calc((100vw - 1800px)/2));margin-right:auto
+ }
+}
+#mattoLinks{position:fixed;z-index:4;aspect-ratio:1/2;border-radius:22px;overflow:hidden;isolation:isolate;background:#1c1220;box-shadow:0 12px 34px #170f2030;container-type:inline-size}
+#mattoLinks .ml-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:21%;background:linear-gradient(transparent 51%,var(--shade) 94%),url('matto-links.webp') var(--pos) center / 300% 100%;text-decoration:none;color:white;opacity:0;transition:opacity .55s ease;pointer-events:none}
+#mattoLinks .ml-0{--pos:0%;--shade:#290916;--pop:#ffced4}
+#mattoLinks .ml-1{--pos:50%;--shade:#502018;--pop:#ffdfb9}
+#mattoLinks .ml-2{--pos:100%;--shade:#061829;--pop:#a5f4ff}
+#mattoLinks .ml-active{opacity:1;pointer-events:auto;z-index:1}
+#mattoLinks small{font:800 clamp(10px,4.4cqw,13px) system-ui;letter-spacing:.16em;color:var(--pop);text-shadow:0 1px 5px #000}
+#mattoLinks strong{font-size:11cqw;line-height:1.25;letter-spacing:-.04em;margin:2% 0 6%;text-shadow:0 2px 8px #17111d}
+#mattoLinks .ml-card span{width:80%;padding:4% 0;text-align:center;color:var(--shade);background:var(--pop);border-radius:40px;font-size:clamp(13px,5.8cqw,17px);font-weight:800}
+#mattoLinks .ml-card:hover span{background:white}
+#mattoLinks .ml-controls{position:absolute;bottom:1%;left:0;right:0;display:flex;justify-content:center;align-items:center;z-index:2}
+#mattoLinks button{display:grid;place-items:center;min-width:28px;min-height:30px;padding:0;border:0;background:none;box-shadow:none;color:white;font:700 12px system-ui}
+#mattoLinks button:not(.ml-toggle):before{content:'';height:6px;width:6px;background:#ffffff90;border-radius:6px}
+#mattoLinks button[aria-pressed=true]:before{width:22px;background:white}
+#mattoLinks :focus-visible{outline:2px solid white;outline-offset:-4px}
+@media(prefers-reduced-motion:reduce){#mattoLinks .ml-card{transition:none}}
