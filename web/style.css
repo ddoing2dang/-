@@ -300,6 +300,9 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) #hexBoard .hex .item-dots img{width:clamp(11px,1.5vh,17px);height:clamp(11px,1.5vh,17px)}
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0;border:0;gap:6px}
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-action,.desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-actions-footer button{font-size:13px;min-height:40px;padding:7px 4px;border-radius:10px}
+  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-side .board-action{
+   display:flex;align-items:center;justify-content:center;text-align:center
+  }
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-action:before{display:none}
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-actions-footer{gap:6px}
   .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) #deckTips{padding:12px}
@@ -312,8 +315,8 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-workarea{
   grid-template-columns:minmax(0,1fr) minmax(320px,33%);grid-template-rows:auto auto 1fr
  }
- .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-stage{grid-area:1/1/4/2}
+ .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-stage{grid-area:1/1/4/2;align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr)}
  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-side{grid-area:1/2}
  .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) .board-actions-footer{grid-area:2/2}
- .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) #deckTips{grid-area:3/2}
+ .desktop-board .workspace[data-view="editor"] .preview:not(.zoomed) #deckTips{grid-area:3/2;place-self:stretch;margin:0}
 }
