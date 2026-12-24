@@ -49,21 +49,22 @@
  let frame;
  function layout(){
   frame=0;
-  const top=Math.max(12,nav.getBoundingClientRect().bottom+16);
-  const view=work.dataset.view;
-  const content=view==='editor'?document.getElementById('preview'):work.querySelector('.tools');
+  if(work.dataset.view!=='recommend'){
+   rail.hidden=true;hover=false;clearTimeout(timer);return;
+  }
+  const content=work.querySelector('.tools');
+  // Pin to the initial list height, independent of the current scroll position.
+  const top=Math.max(nav.offsetHeight+24,Math.round(work.getBoundingClientRect().top+window.scrollY));
   const left=Math.ceil(content.getBoundingClientRect().right)+22;
   const width=Math.floor(Math.min(300,document.documentElement.clientWidth-left-24,(innerHeight-top-20)/2));
-  const hide=innerWidth<1360||width<184||!content.offsetWidth||!!work.querySelector('.zoomed');
+  const hide=innerWidth<1360||width<184||!content.offsetWidth;
   if(!hide)Object.assign(rail.style,{top:top+'px',left:left+'px',width:width+'px'});
-  if(rail.hidden!==hide){rail.hidden=hide;schedule();}
+  if(rail.hidden!==hide){rail.hidden=hide;if(hide)hover=false;schedule();}
  }
  function requestLayout(){if(!frame)frame=requestAnimationFrame(layout);}
  const resize=new ResizeObserver(requestLayout);
- for(const el of [work,nav,work.querySelector('.tools'),document.getElementById('preview')])resize.observe(el);
- new MutationObserver(requestLayout).observe(work,{attributes:true,attributeFilter:['data-view']});
- new MutationObserver(requestLayout).observe(document.getElementById('preview'),{attributes:true,attributeFilter:['class']});
- window.addEventListener('scroll',requestLayout,{passive:true});
+ for(const el of [work,nav,work.querySelector('.tools'),document.body])resize.observe(el);
+ new MutationObserver(layout).observe(work,{attributes:true,attributeFilter:['data-view']});
  window.addEventListener('resize',requestLayout);
  show(0);layout();
 })();
