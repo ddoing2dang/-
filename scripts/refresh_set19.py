@@ -113,8 +113,8 @@ def build():
         seen.add(signature)
         decks.append(dict(source='lolchess',referenceSource='lolchess',sources=['lolchess'],sourceCount=1,patch=patch,sourceTitle=title,title=title,tier=g.get('tier') or '추천',url='https://lolchess.gg/builder/guide/'+g['teamBuilderKey']+'?type=guide',rank=len(decks)+1,layout=layout,units=units,stars={str(s['index']):s.get('star',1) for s in slots},equipment=equipment,carries=carries[:3],mainCarry=carries[0][0],summons=summons,level=level,capacity=level,augments=rows,conditions=[n+' · '+i for n,v in equipment.items() for i in v if '상징' in i],layoutVerified=True,strictSourceData=True,comparisons=[],summary='\n'.join(summary),tipLines=summary,sourceTips=compact(summary),sourceAugmentTip='',trend={},strategy='reroll' if reroll_units else 'leveling'))
     decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
-    assert len(decks)>=20
-    result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=20,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
+    assert len(decks)>=25
+    result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=25,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
     from lolchess_top import apply
     previous=json.loads((ROOT/'data/latest.json').read_text())
     tier_audit=apply(result,champions.values(),previous,fetch)

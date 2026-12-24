@@ -2,13 +2,13 @@
 window.MattoPCInit=function({getData,getState,catalogs,E,toast,renderDecks}){
  const api=window.MattoDesktop;
  if(window.APP_CONFIG?.platform!=='desktop'||!api||api.version!==1)return;
- let visible=false,publishing=Promise.resolve(),requestedRef='',legacyMini=false;
+ let visible=false,publishing=Promise.resolve(),requestedRef='',miniLimit=25;
  const toggle=document.createElement('button');toggle.id='toggleMiniWindow';toggle.type='button';toggle.textContent='▣ 미니 창 켜기';toggle.setAttribute('aria-pressed','false');
  const holder=document.createElement('div');holder.className='button-row desktop-tools';holder.append(toggle);document.querySelector('.header-right').append(holder);
  function update(next){visible=!!next.visible;toggle.textContent=visible?'▣ 미니 창 끄기':'▣ 미니 창 켜기';toggle.setAttribute('aria-pressed',String(visible));}
  function snapshot(preferApplied=false){const data=getData(),state=getState();return {patch:data.patch,publishedAt:data.publishedAt,augmentRatings:data.augmentRatings?.patch===data.patch?data.augmentRatings:data.referenceAugmentRatings||null,selectedRef:preferApplied?state.deckRef:'',
   catalogs:{champions:catalogs.champions,items:catalogs.items,augments:catalogs.augments},
-  decks:TFT.recommendationOrder(data).map(d=>window.TFTPortraits?.deck(d)||d).map(d=>{return {ref:d.url,rank:d.displayRank,source:d.referenceSource,patch:d.patch,title:(d.displayRank===null?d.listNumber+' · 집계 보류 · ':'')+(d.hot?'🔥 핫덱 · ':'')+d.title+(d.consensus?' · 종합 '+d.consensus.tier:'')+' · v'+(d.patch||'미확인'),level:d.level,units:d.units,equipment:d.equipment,carries:d.carries,artifactRecommendations:d.artifactRecommendations||[],augments:d.augmentSuggestions||d.augments,activeTraits:window.MattoCompDetails?.activeTraits(window.MattoCompDetails.deckUnits(d))||[],conditions:d.conditions,assist:window.MattoAssist?.alternatives(d,data)||[],academyItems:d.review?.academy?.items||{},guide:d.pcGuide||null,levelTips:window.MattoPCLevelTips?.forDeck(d,data.catalogs.champions)||null,tips:d.tipLines||[]};})};}
+  decks:TFT.recommendationOrder(data).map(d=>window.TFTPortraits?.deck(d)||d).map(d=>{return {ref:d.url,rank:d.displayRank,source:d.referenceSource,patch:d.patch,title:(d.displayRank===null?d.listNumber+' · 집계 보류 · ':'')+(d.hot?'🔥 핫덱 · ':'')+d.title+(d.topTenMatched===false?' · 집계 보류':'')+(d.consensus?' · 종합 '+d.consensus.tier:'')+' · v'+(d.patch||'미확인'),level:d.level,units:d.units,equipment:d.equipment,carries:d.carries,artifactRecommendations:d.artifactRecommendations||[],augments:d.augmentSuggestions||d.augments,activeTraits:window.MattoCompDetails?.activeTraits(window.MattoCompDetails.deckUnits(d))||[],conditions:d.conditions,assist:window.MattoAssist?.alternatives(d,data)||[],academyItems:d.review?.academy?.items||{},guide:d.pcGuide||null,levelTips:window.MattoPCLevelTips?.forDeck(d,data.catalogs.champions)||null,tips:d.tipLines||[]};})};}
  function publish(preferApplied=false){
   publishing=publishing.catch(()=>{}).then(async()=>{
    const payload=snapshot(preferApplied);
@@ -19,13 +19,13 @@ window.MattoPCInit=function({getData,getState,catalogs,E,toast,renderDecks}){
     return api.publishMini({...payload,decks});
    };
    const formatError=error=>String(error.message).includes('미니 창 데이터 형식 오류');
-   if(!legacyMini){
-    try{return await sendLimited(20);}catch(error){
-     if(payload.decks.length<20||!formatError(error))throw error;
-     legacyMini=true;
+   for(const limit of [25,20,15]){
+    if(limit>miniLimit)continue;
+    try{return await sendLimited(limit);}catch(error){
+     if(!formatError(error)||limit===15)throw error;
+     miniLimit=limit===25?20:15;
     }
    }
-   return sendLimited(15);
   }).then(update);
   return publishing;
  }

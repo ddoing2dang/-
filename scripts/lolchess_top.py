@@ -26,7 +26,8 @@ def apply(result, champions, previous, fetch):
         for rank,(p,raw) in enumerate(zip(players,pool.map(fetch,map(history,players))),1):
             games=json.loads(raw)['matches']
             if not games:raise ValueError('Missing history')
-            for m in games:
+            for m in games[:20]:
+                if m['gameCreatedAt']>meta['updatedAt']:continue
                 if (m['season'],m['queueId'],m['patchVersion'],m['shard'])!=('set19',1100,result['patch'],p['shard']):continue
                 player=next(u for u in m['participants'] if u['puuid']==p['puuid'])
                 key=(m['shard'],m['matchId'])
@@ -40,16 +41,19 @@ def apply(result, champions, previous, fetch):
                 hits[title].append((value,rank))
     if not hits:raise ValueError('No matching winners')
     old={d['title']:d for d in previous['recommendations']}
+    # Additional current guide variants. Inclusion never grants a ranking.
+    additions=['[펀치라인] 세트','[상징] 7펜타킬 케일','학살자 비에고','재즈 자야']
+    prior=list(old)+[t for t in additions if t not in old]
     def order(d):
         rows=hits.get(d['title'],[])
-        if not rows:return (0,list(old).index(d['title']))
+        if not rows:return (0,prior.index(d['title']))
         return (-len(rows),-len({r for _,r in rows}),-sum(v for v,_ in rows),min((r for _,r in rows),default=99),d['title'])
-    selected=sorted([d for d in result['recommendations'] if d['title'] in hits or d['title'] in old],key=order)
+    selected=sorted([d for d in result['recommendations'] if d['title'] in hits or d['title'] in prior],key=order)
     mandatory={'트루 데미지 세나','룰루 애쉬 리롤','잭스 세라핀 리롤'}
-    while len(selected)>21:
+    while len(selected)>25:
         drop=next(d for d in reversed(selected) if d['title'] not in mandatory and d['title'] not in hits)
         selected.remove(drop)
-    if len(selected)!=21 or not mandatory.issubset({d['title'] for d in selected}):raise ValueError('Incomplete recommendations')
+    if len(selected)!=25 or not mandatory.issubset({d['title'] for d in selected}):raise ValueError('Incomplete recommendations')
     for i,d in enumerate(selected,1):
         d['rank']=i
         d['topTenMatched']=d['title'] in hits
