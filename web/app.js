@@ -113,6 +113,35 @@ function coachPanel(d){
  choose(tabs.firstChild,plans['핵심 판단']);
  return box;
 }
+function easyPicks(host){
+ const picks=[
+  ['무법자 키아나 리롤','정의의 손길','6레벨에 키아나와 그라가스를 모으고 키아나 3성부터 완성하세요.'],
+  ['잭스 세라핀 리롤','피바라기','6레벨에 잭스 3성을 노리고 남는 주문력 장비는 세라핀에게 주세요.'],
+  ['재주꾼 카이사 드레이븐','구인수의 격노검','7레벨에 브라움으로 버티며 카이사와 드레이븐 중 더 많이 모인 쪽부터 3성을 노리세요.']
+ ];
+ const section=E('section','easy-picks'),grid=E('div','easy-grid');
+ section.append(E('h3','','마또 픽 · 운영은 쉽게, 고점은 높게'),grid);
+ for(const [title,item,tip] of picks){
+  const d=data.recommendations.find(x=>x.title===title);
+  if(!d)continue;
+  const btn=E('button','easy-pick'),body=E('span','easy-copy');
+  btn.type='button';
+  body.append(E('small','',item+' 시작'),E('strong','',title),E('span','',tip));
+  btn.append(picture('champions',d.mainCarry,'easy-icon'),body,E('span','easy-arrow','›'));
+  btn.setAttribute('aria-label',title+' 운영 코치 열기 · '+tip);
+  btn.onclick=()=>{
+   const find=()=>Array.from($('deckList').children).find(card=>card.dataset.deckRef===d.url);
+   if(!find()){deckStrategy='';favoritesOnly=false;$('deckSearch').value='';renderDecks();}
+   const card=find();if(!card)return;
+   for(const panel of card.querySelectorAll('.pc-deck-more,.matto-coach'))panel.open=true;
+   const target=card.querySelector('.matto-coach');
+   target.querySelector('summary').focus({preventScroll:true});
+   target.scrollIntoView({block:'center'});
+  };
+  grid.append(btn);
+ }
+ if(grid.childElementCount)host.append(section);
+}
 function deckDiscoveryHeader(){
  let box=$('deckDiscovery');if(!box){box=E('section','deck-discovery');box.id='deckDiscovery';box.setAttribute('aria-label','추천 데이터와 즐겨찾기');$('recommend').querySelector('.filters').before(box);}
  box.replaceChildren();
@@ -148,6 +177,7 @@ function deckDiscoveryHeader(){
  const hasWin=data.recommendations.some(d=>d.trend?.winStatus==='compared'),hasPick=data.recommendations.some(d=>d.trend?.pickStatus==='compared');
  trend.textContent=(marked?'급상승 표시 '+marked+'개 덱':'현재 급상승 표시 없음')+' · '+(!hasWin&&!hasPick?'비교 가능한 통계가 아직 부족해요.':!hasWin?'픽 통계 비교 중 · 승률 비교 기록은 아직 부족해요.':!hasPick?'승률 통계 비교 중 · 픽 비교 기록은 아직 부족해요.':marked?'기준을 충족한 통계에만 표시해요.':'비교된 덱 중 표시 기준을 충족한 덱이 없어요.');
  if(data.tierRanking?.method==='lolchessGlobal10')trend.textContent='추천순 · 글로벌 TOP 10 우승 조합 기준 | 집계 보류는 목록 번호만 표시 | 🔥 핫덱 · 서버별 선택 비율 평균 상위 5개';box.append(trend);
+ easyPicks(box);
  const bar=E('div','deck-view-bar'),tabs=E('div','deck-view-tabs');
  for(const [only,label] of [[false,'전체 덱'],[true,'★ 즐겨찾기']]){const button=E('button','',label);button.type='button';button.setAttribute('aria-pressed',String(favoritesOnly===only));button.onclick=()=>{favoritesOnly=only;renderDecks();};tabs.append(button);}
  const strategies=E('div','deck-view-tabs');
@@ -265,7 +295,7 @@ function renderDecks(){$('deckList').classList.toggle('pc-deck-list',window.APP_
  }
  results.firstChild.textContent=list.length+'개 덱 표시';
  results.lastChild.hidden=!(q||favoritesOnly||deckStrategy);
- for(const d of list){const card=E('article','deck-card'),head=E('div','deck-title');head.append(E('span','tier rank-number',String(d.displayRank??d.listNumber)),E('h3','',d.title),favoriteButton(d));if(d.hot)head.querySelector('h3').prepend(E('span','hot-deck','🔥 핫덱'));card.append(head,E('div','deck-meta',`${d.displayRank===null?'집계 보류 · ':''}공략 v${d.patch||'미확인'} · 완성 ${d.level}레벨${d.operationLevel?' · 주 운영 '+d.operationLevel+'레벨':''} · ${d.sourceCount}개 출처${d.comparisons?.find(c=>c.source==='academy')?' · Academy '+d.comparisons.find(c=>c.source==='academy').tier:''}`));if(d.consensus&&d.trend?.recommendationScore!=null){
+ for(const d of list){const card=E('article','deck-card'),head=E('div','deck-title');card.dataset.deckRef=d.url;head.append(E('span','tier rank-number',String(d.displayRank??d.listNumber)),E('h3','',d.title),favoriteButton(d));if(d.hot)head.querySelector('h3').prepend(E('span','hot-deck','🔥 핫덱'));card.append(head,E('div','deck-meta',`${d.displayRank===null?'집계 보류 · ':''}공략 v${d.patch||'미확인'} · 완성 ${d.level}레벨${d.operationLevel?' · 주 운영 '+d.operationLevel+'레벨':''} · ${d.sourceCount}개 출처${d.comparisons?.find(c=>c.source==='academy')?' · Academy '+d.comparisons.find(c=>c.source==='academy').tier:''}`));if(d.consensus&&d.trend?.recommendationScore!=null){
  const t=d.trend,pc=v=>(100*v).toFixed(1);
  const meta=card.querySelector('.deck-meta'),metrics=E('div','rank-metrics');
  meta.append(E('div','rank-summary','종합 '+d.consensus.tier+' · '+d.consensus.score.toFixed(2)+'/4 · '+d.level+'레벨 · '+t.match+' 계열'));

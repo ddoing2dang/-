@@ -270,3 +270,14 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
 .matto-coach .coach-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 .matto-coach .coach-advice{border-left:3px solid var(--accent);padding:6px 12px}
 .matto-coach ol.coach-advice{padding:4px 8px 4px 32px;margin:12px 0 0;line-height:1.7;word-break:normal;overflow-wrap:anywhere}.coach-advice li+li{margin-top:9px}.coach-advice li::marker{color:var(--accent);font-weight:800}
+
+.easy-picks{margin:16px 0}
+.easy-picks h3{font-size:16px;margin:0 0 10px}
+.easy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:9px}
+.easy-grid .easy-pick{display:grid;grid-template-columns:42px minmax(0,1fr) 10px;align-items:center;gap:10px;height:auto;white-space:normal;text-align:left;padding:13px 11px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:13px}
+.easy-grid .easy-pick:is(:hover,:focus-visible){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.easy-icon{width:42px;height:42px;object-fit:cover;border-radius:11px}
+.easy-copy{display:grid;gap:4px;font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;font-weight:400}
+.easy-copy strong{font-size:15px}
+.easy-copy small,.easy-arrow{color:var(--accent);font-size:12px;font-weight:700}
+.easy-arrow{font-size:22px}
