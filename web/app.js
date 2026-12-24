@@ -8,9 +8,17 @@ const picture=(type,name,cls='portrait')=>{const c=catalogs[type].find(x=>x.name
 function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3000)}
 function save(){const next=JSON.stringify(state);if(next!==lastSnapshot){history.push(lastSnapshot);history=history.slice(-30);future=[];lastSnapshot=next}try{localStorage.setItem(key,next);$('saveStatus').textContent='이 기기에 자동 저장됨'}catch{$('saveStatus').textContent='저장 공간이 부족합니다. 작업 저장으로 파일을 내려받으세요.'}$('undo').disabled=!history.length;$('redo').disabled=!future.length;renderBoard()}
 function restore(value){state=TFT.normalize(JSON.parse(value));lastSnapshot=JSON.stringify(state);try{localStorage.setItem(key,lastSnapshot)}catch{}renderEditor();renderBoard();$('undo').disabled=!history.length;$('redo').disabled=!future.length}
+const desktopBoard=cfg.platform==='desktop';
+document.body.classList.toggle('desktop-board',desktopBoard);
+let showBoardTips=true;
 function tab(id){
  const workspace=document.querySelector('.workspace'),preview=$('preview'),edit=$('simBoardEditor');
  workspace.dataset.view=id;
+ if(desktopBoard){
+  const visible=id==='editor'&&!!state.deckRef&&showBoardTips;
+  $('deckTips').hidden=!visible;
+  $('toggleTips').setAttribute('aria-expanded',String(visible));
+ }
  if(id==='simulator'){
   edit.open=false;
   $('simBoardMount').append(preview);
@@ -320,7 +328,7 @@ $('mirrorBoard').onclick=()=>{const mirror=i=>Math.floor(i/7)*7+6-i%7;state.unit
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
 function setTheme(light){document.body.classList.toggle('light',light);$('theme').textContent=light?'블랙 모드':'화이트 모드';$('globalTheme').textContent=$('theme').textContent;$('globalTheme').setAttribute('aria-pressed',String(light));$('theme').setAttribute('aria-pressed',String(light));try{localStorage.setItem(key+'-light',String(light))}catch{}}$('theme').onclick=()=>setTheme(!document.body.classList.contains('light'));
 $('globalTheme').onclick=()=>$('theme').click();
-$('toggleTips').onclick=()=>{const panel=$('deckTips');panel.hidden=!panel.hidden;$('toggleTips').setAttribute('aria-expanded',String(!panel.hidden));renderTips();};
+$('toggleTips').onclick=()=>{const panel=$('deckTips');panel.hidden=!panel.hidden;if(desktopBoard&&document.querySelector('.workspace').dataset.view==='editor')showBoardTips=!panel.hidden;$('toggleTips').setAttribute('aria-expanded',String(!panel.hidden));renderTips();};
 
 const appName=matto?(window.APP_CONFIG?.platform==='desktop'?'마또 PC':'마또 도우미'):'TFT 도우미';document.title=appName;$('appName').textContent=$('boardBrand').textContent=appName;if(matto){document.body.classList.add('matto');$('brandIcon').src='matto.jpg';$('splash').hidden=false;const phrases=["좋은 조합 고르는 중!","사과 한 입 먹는 중!","두근두근, 준비하고 있어!","행운 한 스푼 준비 중!","오늘도 같이 일등하자!","마또가 덱 가져올게!"];let index=Math.floor(Math.random()*phrases.length);try{const prev=Number(localStorage.getItem(key+'-phrase'));if(index===prev)index=(index+1)%phrases.length;localStorage.setItem(key+'-phrase',String(index))}catch{}$('splashText').textContent=phrases[index];}let light=matto;try{const v=localStorage.getItem(key+'-light');if(v!==null)light=v==='true'}catch{}setTheme(light);
 function download(content,name,type){const blob=content instanceof Blob?content:new Blob([content],{type});if(window.NativeDownloads?.save){const reader=new FileReader();reader.onload=()=>window.NativeDownloads.save(name,reader.result);reader.readAsDataURL(blob);return}const a=E('a');a.download=name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
