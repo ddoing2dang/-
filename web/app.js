@@ -120,7 +120,7 @@ function easyPicks(host){
   ['재주꾼 카이사 드레이븐','구인수의 격노검','7레벨에 브라움으로 버티며 카이사와 드레이븐 중 더 많이 모인 쪽부터 3성을 노리세요.']
  ];
  const section=E('section','easy-picks'),grid=E('div','easy-grid');
- section.append(E('h3','','마또 픽 · 운영은 쉽게, 고점은 높게'),grid);
+ section.append(E('h3','','오늘의 픽 · 운영은 쉽게, 고점은 높게'),grid);
  for(const [title,item,tip] of picks){
   const d=data.recommendations.find(x=>x.title===title);
   if(!d)continue;
