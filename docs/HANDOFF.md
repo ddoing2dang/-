@@ -1,0 +1,56 @@
+# 마또 개발 인수인계
+
+2026년 12월 25일 기준으로 [저장소](https://github.com/ddoing2dang/-)의 main 커밋 529423b를 확인했다. 당시 data/latest.json은 12월 24일자 19.2b, 추천 25개였다. 새 작업에서는 실제 main과 JSON의 patch, publishedAt, tierRanking을 다시 확인한다.
+
+## 공동 작업 시작
+
+Antigravity에서 GitHub 계정에 접근 가능한 저장소를 복제하거나 기존 저장소 루트를 연다. web 폴더만 열면 공통 규칙과 수집 코드가 빠질 수 있다. 최초 복제 명령은 다음과 같다.
+
+```sh
+git clone https://github.com/ddoing2dang/-.git matto
+cd matto
+git status --short --branch
+git fetch origin main
+git log -1 --oneline origin/main
+git diff --stat HEAD origin/main
+```
+
+기존 작업 폴더에서는 복제 단계를 생략한다. main에 있는 깨끗한 작업 폴더는 git pull --ff-only origin main으로 동기화할 수 있다. 충돌하거나 이력이 갈리면 먼저 변경점을 비교한다. GitHub에는 커밋한 파일만 공유된다. 로컬 수정과 채팅 기록은 자동 전송되지 않는다.
+
+## 기능별 위치
+
+| 작업 | 파일과 확인할 점 |
+|---|---|
+| 추천 목록과 배치 | web/app.js, web/index.html, web/style.css. 숫자만 표시하는 목록 번호, 검색, 즐겨찾기, 한 번 더 누르면 해제되는 운영덱·리롤덱 필터 유지 |
+| 팀코드와 순서 | web/engine.js, web/codes.js, data/team-planner-set19.json. 실제 기물과 소환물을 구분하고 배치·아이템·팀코드의 연결 유지 |
+| 운영 코치 | web/pc-level-tips.js의 forDeck과 mattoPivotTips. web/app.js의 coachPanel과 web/desktop-tools.js, web/pc-mini.js가 공유 |
+| 증강과 시너지 | web/comp-details.js, web/comp-details.css, web/board-data.js. 현재 켜진 단계 효과와 증강 설명은 제자리에서 접고 펼친다. 유물 추천은 scripts/artifact_guides.py 확인 |
+| PC 화면 | 배치판과 3줄 설명 하단 정렬, 버튼 중앙 정렬 유지. 시뮬레이션에서 배치 편집. 추천 탭 우측 배너는 web/matto-links.js와 web/matto-links.webp. 6초 회전, 마우스 정지, SOOP·마이주·롤체지지 링크 |
+| 자동 업데이트 | desktop/matto/web-updates.js, app/src/main/java/kr/personal/tftguide/WebUpdates.java. web 폴더가 공용 화면이며 원본 보관용 desktop/original은 운영 대상에서 제외 |
+
+## 추천 갱신 순서
+
+1. .github/workflows/refresh.yml은 목요일 한국시간 오전 9시에 갱신을 시도한다. 실제 진입점은 scripts/refresh.mjs → scripts/refresh_set19.py다. 수동 갱신 명령 node scripts/refresh.mjs는 파일을 다시 쓰므로 갱신 요청 때만 사용한다.
+2. scripts/lolchess_top.py는 롤체지지 글로벌 상위 10명의 각 최근 랭크 20판에서 본인 1위 경기만 확인한다. 세트, 본서버 지역, queueId 1100, 경기별 patchVersion, 집계 시각을 확인하고 중복 경기를 제외한다. PBE, 이전 패치, 패치 구분 불명 기록은 제외한다.
+3. 최종 기물과 공략 기물의 교집합을 두 집합 중 큰 크기로 나눈다. 75% 이상 단독 최고 일치만 인정한다. 증강을 확인할 수 없는 전용 증강 조합은 순위에서 제외한다. 우승 빈도, 서로 다른 선수 수, 일치도 합, 가장 높은 선수 순위, 이름 순으로 정렬한다. 미매칭은 집계 보류로 남긴다. 기존 75/25 점수와 사이트 가중치는 현재 추천 순위에 합산하지 않는다.
+4. scripts/server_coach.py는 서버별 1위의 동일 패치 최종 보드를 바탕으로 서버마다 선택 비율을 구한다. 유사 보드 3건 이상인 추천덱 중 서버별 비율 합계 상위 5개가 핫덱이다. 국가·선수명·우승 횟수는 노출하지 않는다. 대회 배지는 대회명과 경기 1위 계열만 표시한다.
+5. 오늘의 픽은 web/app.js의 easyPicks에서 수동 선정한다. 현재 키아나, 잭스·세라핀, 카이사·드레이븐이다. 새 패치에서 운영이 쉽고 고점이 높은 3개를 재검토한다. 새 덱 이름이 달라지면 스크립트의 필수 덱과 추가 후보, 코치의 제목 키, 시작 아이템도 대조한다.
+6. 애쉬·잭스·세나 리롤 유지 여부와 25개 덱의 3줄 팁, 핵심 기물별 아이템, 추천 증강, 시너지, 배치, 팀코드를 확인한다. 스미치 덱은 기존 기물 중심의 해금 방법을 포함한다. 덱 겹침과 기물 미등장 상황에 각각 유지할 기물·장비·전환 기준을 제시한다. 최종 전적에서 확인할 수 없는 운영 과정은 전략 제안으로 구분한다. 별도 6~9레벨 패널은 복원하지 않는다.
+7. 패치 전후 TOP 5를 비교하고 집계 보류와 자료 부족을 명시한다. data/latest.json과 web/data.js의 TFT_SEED, web/items.js, web/board-data.js, web/codes.js 등 생성물의 차이를 확인한다. 과거 패치 증강 참고 자료는 패치를 구분해 표시한다.
+
+## 검증과 배포
+
+변경한 파일에 맞춰 정적 검사만 수행한다. 다음은 저장소 루트에서 쓸 수 있는 예다.
+
+```sh
+git diff --check
+git diff --cached --check
+node --check web/app.js
+node --check web/pc-level-tips.js
+python -m py_compile scripts/refresh_set19.py scripts/lolchess_top.py scripts/server_coach.py
+node -e "const d=require('./data/latest.json'),r=d.recommendations,a=require('node:assert/strict');global.window=global;require('./web/data.js');a.deepEqual(TFT_SEED,d);a.equal(r.length,25);a.equal(new Set(r.map(x=>x.url)).size,25);a.ok(r.every((x,i)=>x.rank===i+1&&x.tipLines.length===3));console.log(d.patch,d.publishedAt)"
+```
+
+- PC와 Android는 main의 web 스냅샷을 내려받는다. data/latest.json은 별도로 갱신된다. web/sw.js의 캐시와 새 자산 목록도 확인한다. 네이티브 셸 변경은 웹 자동 패치로 전달되지 않으며 구형 PC 미니창의 20개 제한이 남을 수 있다.
+- main에서 desktop/matto/**, app/**, scripts/bundle-web.cjs 또는 빌드 워크플로 수정 시 자동 빌드가 시작될 수 있다. 사용자가 빌드를 요청하지 않은 경우 범위와 트리거를 검토한다. GitHub push 워크플로를 모두 생략하려면 해당 커밋의 [skip ci]가 데이터 갱신까지 건너뛴다는 점도 고려한다. [skip data refresh]는 이 저장소의 데이터 작업만 생략한다.
+- 결과를 공유할 때 변경 커밋, 확인한 데이터, 실행하지 않은 테스트와 배포 한계를 구분한다. 팀원이 이어받을 내용은 관련 파일과 남은 문제를 커밋 설명에 기록한다.
