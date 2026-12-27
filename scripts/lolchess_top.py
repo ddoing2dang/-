@@ -1,8 +1,6 @@
-"""Global LoLCHESS leaderboard. Only a listed player's own winning board qualifies."""
+"""Rank all qualifying placements by current global leaders."""
 import json
 from collections import defaultdict
-from fractions import Fraction
-from final_boards import consider
 from urllib.parse import quote
 from concurrent.futures import ThreadPoolExecutor
 
@@ -19,48 +17,60 @@ def apply(result, champions, previous, fetch):
     players=page['summonerRankings'][:10]
     if (meta['shard'],meta['season'],meta['queueId'],meta['page'])!=('global','set19',1100,1) or len({p['puuid'] for p in players})!=10:
         raise ValueError('Incomplete global leaderboard')
+    if any('pbe' in p['shard'].lower() for p in players):raise ValueError('Non-live shard')
     names={c['ingameKey']:c['name'] for c in champions if c['cost'][0]>0}
     boards={d['title']:set(d['units'])-set(d['summons']) for d in result['recommendations']}
-    by_title={d['title']:d for d in result['recommendations']}
-    seen=set()
-    hits=defaultdict(list)
-    with ThreadPoolExecutor(4) as pool:
-        for rank,(p,raw) in enumerate(zip(players,pool.map(fetch,map(history,players))),1):
-            games=json.loads(raw)['matches']
-            if not games:raise ValueError('Missing history')
-            for m in games[:20]:
-                if m['gameCreatedAt']>meta['updatedAt']:continue
-                if (m['season'],m['queueId'],m['patchVersion'],m['shard'])!=('set19',1100,result['patch'],p['shard']):continue
-                player=next(u for u in m['participants'] if u['puuid']==p['puuid'])
-                key=(m['shard'],m['matchId'])
-                if player['placement']!=1 or key in seen:continue
-                seen.add(key)
-                records={names.get(u['character_id'],u['character_id']):u for u in player['units']}
-                units=set(records)
-                scores=sorted(((Fraction(len(b&units),max(len(b),len(units))),title) for title,b in boards.items()),reverse=True)
-                value,title=scores[0]
-                if value<Fraction(3,4) or value==scores[1][0]:continue
-                if title.startswith('[') and title[1:title.find(']')]!='상징':continue
-                consider(result,by_title[title],player,records)
-                hits[title].append((value,rank))
-    if not hits:raise ValueError('No matching winners')
+    from elite import match,metrics,display,optimize
     old={d['title']:d for d in previous['recommendations']}
-    # Additional current guide variants. Inclusion never grants a ranking.
-    additions=['[펀치라인] 세트','[상징] 7펜타킬 케일','학살자 비에고','재즈 자야']
-    prior=list(old)+[t for t in additions if t not in old]
-    def order(d):
-        rows=hits.get(d['title'],[])
-        if not rows:return (0,prior.index(d['title']))
-        return (-len(rows),-len({r for _,r in rows}),-sum(v for v,_ in rows),min((r for _,r in rows),default=99),d['title'])
-    selected=sorted([d for d in result['recommendations'] if d['title'] in hits or d['title'] in prior],key=order)
+    by_title={d['title']:d for d in result['recommendations']}
+    selected=[by_title[t] for t in old if t in by_title]
     mandatory={'트루 데미지 세나','룰루 애쉬 리롤','잭스 세라핀 리롤'}
-    while len(selected)>25:
-        drop=next(d for d in reversed(selected) if d['title'] not in mandatory and d['title'] not in hits)
-        selected.remove(drop)
-    if len(selected)!=25 or not mandatory.issubset({d['title'] for d in selected}):raise ValueError('Incomplete recommendations')
+    if len(selected)!=25 or not mandatory.issubset(old):raise ValueError('Review missing guides before refreshing')
+    start=meta['updatedAt']-14*86400000
+    def read(p):
+        seen=set()
+        for page_no in range(1,11):
+            url=history(p).replace('page=1&',f'page={page_no}&')
+            games=json.loads(fetch(url))['matches']
+            if page_no==1 and not games:raise ValueError('Missing history')
+            for m in games:
+                if not start<=m['gameCreatedAt']<=meta['updatedAt']:continue
+                if (m['season'],m['queueId'],m['patchVersion'],m['shard'])!=('set19',1100,result['patch'],p['shard']):continue
+                if m['matchId'] in seen:continue
+                seen.add(m['matchId'])
+                yield next(u for u in m['participants'] if u['puuid']==p['puuid'])
+            if len(games)<20 or games[-1]['gameCreatedAt']<start:break
+            if page_no==10 and games[-1]['patchVersion']==result['patch']:raise ValueError('Incomplete patch history')
+    groups=defaultdict(list)
+    with ThreadPoolExecutor(5) as pool:
+        for i,games in enumerate(pool.map(lambda p:list(read(p)),players)):
+            for a in games:
+                units={names.get(u['character_id'],u['character_id']) for u in a['units']}
+                title=match(boards,units,a)
+                if title:groups[title].append((i,a,units))
+    cost={c['name']:c['cost'][0] for c in champions if c['cost'][0]>0}
+    slots=defaultdict(set)
+    for guide in result['decks']:
+        for slot,n in guide['layout'].items():slots[n].add(int(slot)//7)
+    scores={}
+    for d in selected:
+        title=d['title']
+        rows=groups[title]
+        metric=metrics([(i,a) for i,a,_ in rows])
+        if metric and len(rows)>=10:
+            scores[title]=metric
+            d['eliteStats']=dict(display(metric),sample=len(rows))
+            optimize(d,rows,cost,slots)
+            if d.get('adjustment'):
+                source=next(g for g in result['decks'] if g['url']==d['url'])
+                source['originalLayout']=source['layout']
+                source['originalUnits']=source['units']
+                source.update({k:d[k] for k in ('layout','units','tipLines','summary','layoutVerified','adjustment')})
+    if not scores:raise ValueError('No supported compositions')
+    selected.sort(key=lambda d:scores.get(d['title'],(-1,-9))[:2],reverse=True)
     for i,d in enumerate(selected,1):
         d['rank']=i
-        d['topTenMatched']=d['title'] in hits
+        d['topTenMatched']=d['title'] in scores
         if d['title']=='재즈 아리 스미치':
             d['review']={'levels':{
                 '6':['가렌과 갈리오로 앞줄을 구성하세요','임시 주문력 딜러에게 쇼진을 주세요','앞줄이 버티면 골드를 모으세요'],
@@ -76,6 +86,6 @@ def apply(result, champions, previous, fetch):
         prev=old.get(d['title'],{})
         if set(prev.get('units',[]))==set(d['units']) and prev.get('review',{}).get('levels'):
             d['review']={'levels':prev['review']['levels'],'guidePatch':prev['review'].get('guidePatch',prev['patch'])}
-    result.update(recommendations=selected,recommendationRanking={'version':1},tierRanking={'method':'lolchessGlobal10','updatedAt':meta['updatedAt'],'url':'https://lolchess.gg/leaderboards?region=global&mode=ranked'})
+    result.update(recommendations=selected,recommendationRanking={'version':1},tierRanking={'method':'eliteCore','since':start,'updatedAt':meta['updatedAt'],'url':'https://lolchess.gg/leaderboards?region=global&mode=ranked'})
     result['refreshReport']['recommendationCount']=len(selected)
     return {'patch':result['patch'],'decks':{},'source':TOP,'updatedAt':meta['updatedAt']}

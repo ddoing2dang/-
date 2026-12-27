@@ -3,7 +3,7 @@ import json
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
-from final_boards import consider
+from elite import match
 from lolchess_top import TOP, history
 
 REGIONS=dict(kr='한국',jp1='일본',na1='북미',euw1='서유럽',eun1='북동유럽',tr1='튀르키예',ru='러시아',br1='브라질',la1='중남미 북부',la2='중남미 남부',oc1='오세아니아',vn2='베트남',tw2='대만',sg2='동남아',me1='중동')
@@ -27,7 +27,7 @@ def attach(data,names,fetch):
 
 def summarize(data,names,samples):
     items={i['ingameKey']:i['name'] for i in data['catalogs']['items'] if i.get('ingameKey')}
-    boards={d['title']:set(d['units'])-set(d['summons']) for d in data['decks']}
+    boards={d['title']:set(d.get('originalUnits',d['units']))-set(d['summons']) for d in data['decks']}
     groups=defaultdict(list)
     exposures=Counter()
     for (region,label),sample in zip(REGIONS.items(),samples):
@@ -44,9 +44,8 @@ def summarize(data,names,samples):
             seen.add(g['matchId'])
             units={names.get(u['character_id'],u['character_id']):u for u in a['units']}
             n+=1
-            scores=sorted(((len(b & units.keys())/max(len(b),len(units)),t) for t,b in boards.items()),reverse=True)
-            v,t=scores[0]
-            if v<.75 or v==scores[1][0]:continue
+            t=match(boards,set(units),a)
+            if not t:continue
             picks[t]+=1
             groups[t].append((label,a,units))
         if n:
@@ -54,7 +53,6 @@ def summarize(data,names,samples):
     mark_hot(data,[t for t,_ in exposures.most_common() if len(groups[t])>=3])
     for d in data['recommendations']:
         rows=groups[d['title']]
-        for _,player,units in rows:consider(data,d,player,units)
         carry=d['mainCarry']
         gear=Counter(i for _,_,u in rows for i in set(u.get(carry,{}).get('items',[])) if i in items)
         if rows:
