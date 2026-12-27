@@ -343,3 +343,10 @@ body.matto:before,body.editor-view.matto:before,body.matto.light:before,body.edi
 #mattoLinks button[aria-pressed=true]:before{width:22px;background:white}
 #mattoLinks :focus-visible{outline:2px solid white;outline-offset:-4px}
 @media(prefers-reduced-motion:reduce){#mattoLinks .ml-card{transition:none}}
+.final-roster section{padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+.final-roster section p{margin:6px 0}
+.final-roster section strong,.final-units .new-unit{color:var(--accent)}
+.final-units{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.final-units>span{display:grid;justify-items:center;gap:4px;min-width:50px;font-size:12px}
+.final-units img{width:40px;height:40px;object-fit:cover;border-radius:10px}
+.final-units .new-unit img{outline:2px solid var(--accent)}

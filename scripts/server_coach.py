@@ -3,6 +3,7 @@ import json
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
+from final_boards import consider
 from lolchess_top import TOP, history
 
 REGIONS=dict(kr='한국',jp1='일본',na1='북미',euw1='서유럽',eun1='북동유럽',tr1='튀르키예',ru='러시아',br1='브라질',la1='중남미 북부',la2='중남미 남부',oc1='오세아니아',vn2='베트남',tw2='대만',sg2='동남아',me1='중동')
@@ -53,6 +54,7 @@ def summarize(data,names,samples):
     mark_hot(data,[t for t,_ in exposures.most_common() if len(groups[t])>=3])
     for d in data['recommendations']:
         rows=groups[d['title']]
+        for _,player,units in rows:consider(data,d,player,units)
         carry=d['mainCarry']
         gear=Counter(i for _,_,u in rows for i in set(u.get(carry,{}).get('items',[])) if i in items)
         if rows:

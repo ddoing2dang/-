@@ -2,6 +2,7 @@
 import json
 from collections import defaultdict
 from fractions import Fraction
+from final_boards import consider
 from urllib.parse import quote
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,6 +21,7 @@ def apply(result, champions, previous, fetch):
         raise ValueError('Incomplete global leaderboard')
     names={c['ingameKey']:c['name'] for c in champions if c['cost'][0]>0}
     boards={d['title']:set(d['units'])-set(d['summons']) for d in result['recommendations']}
+    by_title={d['title']:d for d in result['recommendations']}
     seen=set()
     hits=defaultdict(list)
     with ThreadPoolExecutor(4) as pool:
@@ -33,11 +35,13 @@ def apply(result, champions, previous, fetch):
                 key=(m['shard'],m['matchId'])
                 if player['placement']!=1 or key in seen:continue
                 seen.add(key)
-                units={names.get(u['character_id'],u['character_id']) for u in player['units']}
+                records={names.get(u['character_id'],u['character_id']):u for u in player['units']}
+                units=set(records)
                 scores=sorted(((Fraction(len(b&units),max(len(b),len(units))),title) for title,b in boards.items()),reverse=True)
                 value,title=scores[0]
                 if value<Fraction(3,4) or value==scores[1][0]:continue
                 if title.startswith('[') and title[1:title.find(']')]!='상징':continue
+                consider(result,by_title[title],player,records)
                 hits[title].append((value,rank))
     if not hits:raise ValueError('No matching winners')
     old={d['title']:d for d in previous['recommendations']}
