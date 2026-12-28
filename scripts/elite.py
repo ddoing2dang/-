@@ -2,7 +2,16 @@
 from collections import defaultdict
 from fractions import Fraction
 
+HERO={
+ '티버! 무대가 안 보여 애니':'티버! 무대가 안 보여',
+ '[안전요원 근무중] 레넥톤':'안전 요원 근무 중',
+ '[펀치라인] 세트':'펀치라인'
+}
+
+BEACH='[상징] 비치 팝 유미'
+BEACH_ITEM='DA_Oceansong19_Emblem'
 RULES={
+ BEACH:('유미 탈리야 자크','OceanSong'),
  '알리스타 오로라':('알리스타 오로라','Frontman'),
  '재즈 아리 스미치':('아리 스미치 가렌','Jazz'),
  '무법자 키아나 리롤':('키아나 그라가스','Renegade'),
@@ -20,7 +29,6 @@ RULES={
  '재주꾼 카이사 드레이븐':('카이사 드레이븐 브라움','Trickshot'),
  '전쟁기계 베인 그브':('베인 그레이브즈 자크','Juggernaut'),
  'K/DA 니코 리롤':('니코 그라가스','KDA'),
- '티버! 무대가 안 보여 애니':('애니 쉬바나','Frontman'),
  '룰루 애쉬 리롤':('애쉬 룰루 애니','GlitterBomb'),
  '하이퍼팝 직스 세라핀':('직스 세라핀 코부코','GlitterBomb'),
  '신동 말자하':('말자하 아무무','Prodigy'),
@@ -31,6 +39,9 @@ def match(boards,units,player):
     scores=[]
     for title,base in boards.items():
         if title not in RULES:continue
+        if title==BEACH:
+            if not any(t['name']=='DA_OceanSong19' and t['num_units']>=7 for t in player['traits']):continue
+            if not any(u['character_id']=='DA_Yuumi19' and BEACH_ITEM in u['items'] for u in player['units']):continue
         core,traits=RULES[title]
         if not {n.replace('_',' ') for n in core.split()}<=units:continue
         if not {'DA_'+k+'19' for k in traits.split()}<=active:continue

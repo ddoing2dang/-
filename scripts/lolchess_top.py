@@ -1,6 +1,6 @@
 """Rank all qualifying placements by current global leaders."""
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from urllib.parse import quote
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,7 +20,7 @@ def apply(result, champions, previous, fetch):
     if any('pbe' in p['shard'].lower() for p in players):raise ValueError('Non-live shard')
     names={c['ingameKey']:c['name'] for c in champions if c['cost'][0]>0}
     boards={d['title']:set(d['units'])-set(d['summons']) for d in result['recommendations']}
-    from elite import match,metrics,display,optimize
+    from elite import match,metrics,display,optimize,HERO,RULES,BEACH,BEACH_ITEM
     old={d['title']:d for d in previous['recommendations']}
     by_title={d['title']:d for d in result['recommendations']}
     selected=[by_title[t] for t in old if t in by_title]
@@ -52,20 +52,39 @@ def apply(result, champions, previous, fetch):
     slots=defaultdict(set)
     for guide in result['decks']:
         for slot,n in guide['layout'].items():slots[n].add(int(slot)//7)
+    normal={item['ingameKey']:item['name'] for item in result['catalogs']['items'] if item['category']=='normal'}
     scores={}
     for d in selected:
         title=d['title']
         rows=groups[title]
+        if title in HERO:
+            d['holdReason']='전용 증강 선택 기록 확인 불가'
+        elif title not in RULES:
+            d['holdReason']='상징 장착 확인 필요' if d['conditions'] else '분류 기준 미확정'
+        else:
+            d['familySample']=len(rows)
+            gear=Counter(item for _,a,_ in rows for u in a['units']
+                         if names.get(u['character_id'])==d['mainCarry']
+                         for item in set(u['items']) if item in normal)
+            d['observedGear']=[dict(name=normal[item],sample=n)
+                               for item,n in sorted(gear.items(),key=lambda pair:(-pair[1],pair[0]))[:3] if n>=2]
+            if len(rows)<10 or len({i for i,_,_ in rows})<2:
+                d['holdReason']=f'계열 {len(rows)}건 · '+('최소 10건 필요' if len(rows)<10 else '최소 2명 필요')
         metric=metrics([(i,a) for i,a,_ in rows])
         if metric and len(rows)>=10:
             scores[title]=metric
             d['eliteStats']=dict(display(metric),sample=len(rows))
-            optimize(d,rows,cost,slots)
+            if not d['conditions']:optimize(d,rows,cost,slots)
             if d.get('adjustment'):
                 source=next(g for g in result['decks'] if g['url']==d['url'])
                 source['originalLayout']=source['layout']
                 source['originalUnits']=source['units']
                 source.update({k:d[k] for k in ('layout','units','tipLines','summary','layoutVerified','adjustment')})
+        if title in RULES:
+            roster=set(d['units'])-set(d['summons'])
+            d['exactSample']=sum(us==roster and len(a['units'])==len(us) and a['level']==len(us)
+                                 and sorted(it for u in a['units'] for it in u['items'] if 'emblem' in it.lower())==([BEACH_ITEM] if title==BEACH else [])
+                                 for _,a,us in rows)
     if not scores:raise ValueError('No supported compositions')
     selected.sort(key=lambda d:scores.get(d['title'],(-1,-9))[:2],reverse=True)
     for i,d in enumerate(selected,1):

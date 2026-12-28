@@ -53,6 +53,7 @@ def qiyana_placement(guide, slots):
 
 
 def build():
+    from elite import HERO
     data = queries('https://lolchess.gg/meta')
     aug = queries('https://lolchess.gg/augments/set19')['augmentRefs']
     live = data['getGuideDecks']
@@ -106,12 +107,25 @@ def build():
         carries=[[n,*v] for n,v in equipment.items()]
         title=g['name'].replace('Ionic Spark', '아이오닉').replace('True Damage', '트루 데미지').replace('Heartsteel', '하트스틸')
         carries.sort(key=lambda c:(c[0] not in title,-len(c)))
-        summary=[f'{level}레벨 완성 배치 · '+', '.join(units),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
+        primary={'재즈 징크스미치':'징크스','알리스타 오로라':'오로라','[상징] 비치 팝 유미':'탈리야'}.get(title)
+        if primary in equipment:
+            carries.sort(key=lambda c:c[0]!=primary)
+        summary=[f'{level}레벨 완성 배치 · '+', '.join(n for n in units if n not in summons),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
         if len(summary)<3:summary.append('앞줄 · '+', '.join(n for s,n in layout.items() if int(s)<14))
         reroll_units=[champions[s['champion']]['name'] for s in slots
                       if s.get('star')==3 and 0<champions[s['champion']]['cost'][0]<=3]
         seen.add(signature)
         decks.append(dict(source='lolchess',referenceSource='lolchess',sources=['lolchess'],sourceCount=1,patch=patch,sourceTitle=title,title=title,tier=g.get('tier') or '추천',url='https://lolchess.gg/builder/guide/'+g['teamBuilderKey']+'?type=guide',rank=len(decks)+1,layout=layout,units=units,stars={str(s['index']):s.get('star',1) for s in slots},equipment=equipment,carries=carries[:3],mainCarry=carries[0][0],summons=summons,level=level,capacity=level,augments=rows,conditions=[n+' · '+i for n,v in equipment.items() for i in v if '상징' in i],layoutVerified=True,strictSourceData=True,comparisons=[],summary='\n'.join(summary),tipLines=summary,sourceTips=compact(summary),sourceAugmentTip='',trend={},strategy='reroll' if reroll_units else 'leveling'))
+        deck=decks[-1]
+        if title in HERO:
+            deck['conditions'].append('필수 증강 · '+HERO[title])
+        unlocks={}
+        for slot in slots:
+            c=champions[slot['champion']]
+            if c.get('unlock') and c['name']!='스미치':
+                text=re.sub(r'%i:[^%]+%', '', c['unlock']['desc'])
+                unlocks[c['name']]=text.replace('Ionic Spark','아이오닉').replace('True Damage','트루 데미지').replace(' + 요구 사항: ',' · ')
+        deck['unlocks']=unlocks
     decks.sort(key=lambda d:({'S':0,'A':1,'B':2,'C':3}.get(d['tier'],4),d['rank']))
     assert len(decks)>=25
     result=dict(schema=4,patch=patch,publishedAt=NOW,checkedAt=NOW,catalogs=catalogs,decks=decks,recommendations=[dict(d) for d in decks],sources={'lolchess':dict(patch=patch)},refreshReport=dict(published=True,recommendationCount=25,sourceReports=[dict(id='lolchess',collected=len(decks),status='verified')]))
