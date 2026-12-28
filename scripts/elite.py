@@ -1,6 +1,7 @@
 """Set 19 core identities. Names include required secondary carries and front line."""
 from collections import defaultdict
 from fractions import Fraction
+from final_boards import target_cost, target_stars
 
 HERO={
  '티버! 무대가 안 보여 애니':'티버! 무대가 안 보여',
@@ -105,10 +106,10 @@ def optimize(d,rows,cost,slots):
         d['layoutVerified']=False
         base=alt
     # Only repeated, emblem-free extensions. Do not compare higher levels with the base.
-    price=lambda u:sum(cost[n] for n in u)
+    price=lambda u:target_cost(d,u,cost)
     candidates=[u for u in valid if len(u)==len(base)+1 and len(u)<=10 and
                 len(base-u)<=1 and price(u)>price(base) and any(cost[n]>=5 for n in u-base)]
     if candidates:
         best=max(candidates,key=lambda u:(valid[u][:2],price(u),sorted(u)))
-        d['finalBoards']=[dict(level=len(best),base=price(base),value=price(best),units=sorted(best),
+        d['finalBoards']=[dict(level=len(best),targetStars=target_stars(d,best),base=price(base),value=price(best),units=sorted(best),
                               add=sorted(best-base),remove=sorted(base-best),emblems=[],stats=display(valid[best]),sample=len(groups[best]))]

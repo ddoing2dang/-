@@ -2,6 +2,7 @@
 import json
 from collections import Counter, defaultdict
 from urllib.parse import quote
+from final_boards import target_cost
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT='https://tft.dakgg.io/api/v1/'
@@ -89,6 +90,7 @@ def apply(result, champions, previous, fetch):
     selected.sort(key=lambda d:scores.get(d['title'],(-1,-9))[:2],reverse=True)
     for i,d in enumerate(selected,1):
         d['rank']=i
+        d['targetCost']=target_cost(d,d['units'],cost)
         d['topTenMatched']=d['title'] in scores
         if d['title']=='재즈 아리 스미치':
             d['review']={'levels':{

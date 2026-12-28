@@ -180,10 +180,18 @@ window.MattoPCLevelTips={
    plans['스미치 해금']=d.title==='재즈 자야'?['갈리오·일라오이·렐·오공·루시안·요네·유미·자야를 유지하세요.','9레벨에 케인을 추가해 요네와 학살자를 켜세요.','일반 특성 9개와 해금 표시를 확인한 뒤 다음 상점에서 스미치를 사서 케인과 교체하세요.']:d.title==='재즈 아리 스미치'?['9레벨에 가렌·크산테·일라오이·갈리오·레오나·루시안·유미·아리를 유지하세요.','아리와 레오나의 성급 합 3 이상을 확인하고 멜 또는 세나를 추가하세요.','일반 특성 9개가 켜지고 해금되면 다음 상점에서 스미치를 사서 임시 기물과 교체하세요.']:levels[9]||[];
   }
   if(d.adjustment)plans['핵심 판단'].push(d.adjustment.out+' → '+d.adjustment.into+' · 상징 없는 같은 레벨 소표본 기준입니다. 기존 기물이 먼저 2성이면 교체를 서두르지 마세요.');
+  if(d.targetCost!=null){
+   const triples=Object.entries(d.layout).filter(([slot,n])=>d.stars[slot]===3&&!d.summons.includes(n)).map(([,n])=>n);
+   plans['기물 가격']=[
+    d.level+'레벨 · 목표 성급 합계 '+d.targetCost+'골드',
+    triples.length?'3성(각 9장) · '+triples.join(' · ')+' / 나머지 2성(각 3장)':'전원 2성 · 각 3장',
+    '소환물과 리롤·레벨업 비용은 제외합니다.'
+   ];
+  }
   if(d.finalBoards?.length)plans['최종덱']=d.finalBoards.flatMap(b=>[
-   b.level+'레벨 · 1성 가격 합계 '+b.base+' → '+b.value+'골드 · '+(b.emblems.join(' / ')||'상징 없음'),
+   b.level+'레벨 · 목표 성급 합계 '+b.base+' → '+b.value+'골드 · '+(b.emblems.join(' / ')||'상징 없음'),
    (b.remove.length?b.remove.join(' · ')+' 제외':'기존 기물 유지')+' → '+b.add.join(' · ')+' 투입',
-   b.units.join(' · ')
+   b.units.map(n=>b.targetStars?.[n]?n+' '+b.targetStars[n]+'성':n).join(' · ')
   ]);
   if(d.holdReason)plans['집계 근거']=['집계 보류 · '+d.holdReason];
   if(d.exactSample!=null){

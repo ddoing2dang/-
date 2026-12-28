@@ -1,4 +1,16 @@
-"""Observed end boards, priced at one copy each, independent of deck ranks."""
+"""Target purchase costs, independent of deck ranks."""
+
+
+def target_stars(deck, roster):
+    triples={name for slot,name in deck['layout'].items() if deck['stars'].get(slot)==3}
+    return {n:3 if n in triples else 2 for n in sorted(set(roster)-set(deck['summons']))}
+
+
+def target_cost(deck, roster, cost):
+    return sum(cost[n]*(9 if star==3 else 3) for n,star in target_stars(deck,roster).items())
+
+
+
 def consider(data,deck,player,units):
     if deck['strategy']!='leveling' or player['placement']!=1 or deck['conditions']:
         return
@@ -12,7 +24,7 @@ def consider(data,deck,player,units):
     added=roster-base
     if not any(cost[n]>=5 for n in added):
         return
-    price=lambda group:sum(cost[n] for n in group)
+    price=lambda group:target_cost(deck,group,cost)
     if price(roster)<=price(base):return
     items={i.get('ingameKey'):i['name'] for i in data['catalogs']['items']}
     emblems=[]
@@ -22,7 +34,7 @@ def consider(data,deck,player,units):
                 if key not in items or '상징' not in items[key]:return
                 emblems.append(n+' · '+items[key])
     ordered=lambda group:sorted(group,key=lambda n:(-cost[n],n))
-    row=dict(level=player['level'],base=price(base),value=price(roster),units=ordered(roster),
+    row=dict(level=player['level'],targetStars=target_stars(deck,roster),base=price(base),value=price(roster),units=ordered(roster),
              add=ordered(added),remove=ordered(base-roster),emblems=sorted(emblems))
     options=deck.setdefault('finalBoards',[])
     def priority(x):

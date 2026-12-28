@@ -104,18 +104,18 @@ function finalBoardPanel(d){
  box.append(E('summary','','최종덱 · '+d.finalBoards.map(b=>b.level+'레벨'+(b.emblems.length?' (상징)':'')).join(' / ')));
  for(const b of d.finalBoards){
   const row=E('section','');
-  row.append(E('strong','',b.level+'레벨 · 기물 가격 합계 '+b.base+' → '+b.value+'골드'));
+  row.append(E('strong','',b.level+'레벨 · 목표 성급 합계 '+b.base+' → '+b.value+'골드'));
   if(b.stats)row.append(E('p','',b.sample+'건 · 순방 '+b.stats.top4+'% · 1위 '+b.stats.win+'% · 소표본 참고'));
   row.append(E('p','',b.emblems.length?'상징 착용  |  '+b.emblems.join(' / '):'상징 없는 구성'));
   row.append(E('p','', (b.remove.length?b.remove.join(' · ')+' 제외':'기존 기물 유지')+' → '+b.add.join(' · ')+' 투입'));
   const units=E('div','final-units');
   for(const n of b.units){
    const cell=E('span',b.add.includes(n)?'new-unit':'');
-   cell.append(picture('champions',n),E('span','',n));units.append(cell);
+   cell.append(picture('champions',n),E('span','',n+(b.targetStars?.[n]===3?' ★3':'')));units.append(cell);
   }
   row.append(units);box.append(row);
  }
- box.append(E('p','muted','상위권 완성 보드 예시입니다. 가격은 1성 합계이며 기본 덱과 레벨이 다릅니다. 해금과 상징을 확인하고 교체하세요. 배치와 팀코드는 기본 덱 기준입니다.'));
+ box.append(E('p','muted','★3은 9장, 나머지는 2성 3장 기준입니다. 소환물·리롤·레벨업 비용은 제외합니다. 배치와 팀코드는 기본 덱 기준입니다.'));
  return box;
 }
 function coachPanel(d){
@@ -346,7 +346,7 @@ function renderDecks(){$('deckList').classList.toggle('pc-deck-list',window.APP_
  }
  meta.append(metrics,E('div','rank-sample','실측 '+t.count.toLocaleString('ko-KR')+'건 · 추천 점수 '+pc(t.recommendationScore)+'점'));
  }else if(d.topTenMatched!==undefined){
-  card.querySelector('.deck-meta').textContent=(d.eliteStats?d.eliteStats.score+'점 · ':d.topTenMatched?'':'집계 보류 · ')+(d.adjustment?d.adjustment.out+' → '+d.adjustment.into+' (소표본) · ':'')+d.level+'레벨 · '+d.patch+(d.finalBoards?.length?' · 최종덱 있음':'');
+  card.querySelector('.deck-meta').textContent=(d.eliteStats?d.eliteStats.score+'점 · ':d.topTenMatched?'':'집계 보류 · ')+(d.adjustment?d.adjustment.out+' → '+d.adjustment.into+' (소표본) · ':'')+d.level+'레벨 · '+d.patch+(d.targetCost!=null?' · 목표 '+d.targetCost+'골드':'')+(d.finalBoards?.length?' · 최종덱 있음':'');
  }appendTrendBadges(card,d);appendTournamentBadge(card,d);appendDeckChanges(card,d);for(const condition of d.conditions)card.append(E('span','chip',condition));if(d.summons.length)card.append(E('span','chip','소환물 '+d.summons.length+'칸 별도'));const portraits=E('div','portraits');d.units.forEach(n=>{const im=picture('champions',n);if(!im.title)im.title=n;portraits.append(im)});card.append(portraits);const tips=verifiedTipLines(d);if(tips.length){const point=E('div','deck-choice');point.append(E('span','','선택 포인트'),E('p','',d.conditions.length?d.conditions.join(' · '):tips[0]));card.append(point);const quick=E('details','quick-deck-tips');quick.append(E('summary','','덱 TIP · 3줄 요약'));const lines=E('ol');for(const line of tips)lines.append(E('li','',line));quick.append(lines);card.append(quick);}if(d.finalBoards?.length)card.append(finalBoardPanel(d));card.append(coachPanel(d),reviewPanel(d),alternativesPanel(d));const apply=E('button','primary','이 덱으로 배치하기 →');apply.onclick=()=>applyDeck(d);card.append(apply);if(window.MattoPCTools)card.append(window.MattoPCTools.deckButton(d));const details=E('details');details.append(E('summary','','아이템 · 배치 · 증강 · 비교'));addDetails(details,'데이터 버전',[`${sourceNames[d.referenceSource]||'Academy'} · v${d.patch||'미확인'} · 배치·아이템·증강·팁 기준`,...(d.comparisons||[]).map(s=>`${sourceNames[s.source]} · ${s.patch||'미확인'} · ${s.freshness}`)]);addDetails(details,'아이템',Object.entries(d.equipment).map(([n,items])=>n+' · '+items.join(' / ')));addDetails(details,'배치 · 위쪽이 전방',[0,1,2,3].map(r=>(r+1)+'열: '+Object.entries(d.layout).filter(([s])=>Math.floor(+s/7)===r).map(([s,n])=>(+s%7+1)+'칸 '+n).join(' · ')));details.append(MattoCompDetails.traitPanel(MattoCompDetails.activeTraits(MattoCompDetails.deckUnits(d))),E('h4','','추천 증강'),MattoCompDetails.augmentPanel(d.augmentSuggestions||d.augments,catalogs.augments,data.augmentRatings?.patch===data.patch?data.augmentRatings:data.referenceAugmentRatings||null));if(d.conditions.length)addDetails(details,'필수 구성',d.conditions);addDetails(details,'출처 비교',[`${sourceNames[d.referenceSource]} ${d.tier} · ${d.patch} · 상세 배치 기준`,...d.comparisons.map(s=>`${sourceNames[s.source]} · ${s.tier||'티어 미제공'} · ${s.patch} · ${s.match} · ${s.freshness}`)]);if(trendEvidence(d).length)addDetails(details,'급상승 근거',trendEvidence(d));card.append(details);arrangePCDeckRow(card,d);$('deckList').append(card)}if(!list.length)$('deckList').append(E('p','empty',favoritesOnly?'표시할 즐겨찾기가 없어요. 전체 덱에서 ☆를 누르거나 검색어를 조정해주세요.':'조건에 맞는 덱이 없습니다. 검색어를 바꿔주세요.'))}
 function applyDeck(d){try{TFT.validate(data);state=TFT.fromDeck(d);selected=0;selectionVisible=false;save();renderEditor();tab('editor');$('preview').focus({preventScroll:true});$('preview').scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new Event('matto:deck-change'));rememberDeck(d);toast(d.title+' 적용 완료')}catch(e){toast(e.message)}}
 async function updateData(){if(loading)return;loading=true;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('https://raw.githubusercontent.com/ddoing2dang/-/main/data/latest.json?t='+Date.now(),{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const next=TFT.validate(await r.json());if(Date.parse(next.publishedAt)>=Date.parse(data.publishedAt)){data=next;mergeCatalogs(data);try{localStorage.setItem(key+'-feed',JSON.stringify(data))}catch{}}status();renderDecks();renderBoard();if($('augmentTiers').classList.contains('active'))renderAugmentTiers();renderCatalog('champions');window.dispatchEvent(new Event('matto:data-ready'));}catch{status(true,'연결되지 않아 검증된 저장 데이터를 표시합니다.')}finally{clearTimeout(timer);loading=false}}
