@@ -62,11 +62,23 @@ def optimize(d,rows,cost,slots):
     base=frozenset(d['units'])-set(d['summons'])
     # Only replace unitemized flex units in rows used by the new unit in a guide.
     options=[]
-    if base in valid:
+    # Compare only boards with enough observations and no lost trait tier.
+    def common_traits(board):
+        counts=defaultdict(int)
+        for _,a in groups[board]:
+            for t in a['traits']:
+                for tier in range(1,t['tier_current']+1):
+                    counts[t['name'],tier]+=1
+        return {key for key,n in counts.items() if n*2>len(groups[board])}
+
+    if base in valid and len(groups[base])>=10:
+        required=common_traits(base)
         for alt in valid:
             if len(alt)!=len(base) or len(alt-base)!=1:continue
             old,=base-alt
             new,=alt-base
+            if len(groups[alt])<10 or cost[new]<cost[old] or cost[old]>=5:continue
+            if not required<=common_traits(alt):continue
             if old in d['equipment'] or valid[alt][0]<=valid[base][0]:continue
             slot=next(i for i,n in d['layout'].items() if n==old)
             if int(slot)//7 not in slots[new] or d['stars'].get(slot,1)==3:continue
