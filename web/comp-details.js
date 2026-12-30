@@ -204,15 +204,43 @@ window.MattoCompDetails=(()=>{
   if(ratings?.kind==='editorial')host.append(element('p','comp-muted',ratings.patch+' · SeeMeta 공략 등급 · 경기 통계와 별도'));
   host.append(list);draw();
  }
- // Odd rows sit half a hex farther right. Reflect around x=3 when the
- // two instruments are present and the offset edge is empty on both rows.
+ // Rows 2 and 4 start half a hex to the right. A true reflection needs
+ // a shared axis. Leave only an empty outer column fixed, never a unit.
  function boardMirror(names){
-  const staggered=names.includes('봉고')&&names.includes('우쿨렐레')&&!names[13]&&!names[27];
+  const beach=names.includes('봉고'),tango=names.includes('트위스티드 페이트');
+  const odd=beach&&!tango&&!names[13]&&!names[27];
+  const even=(names.includes('그웬')||(names.includes('아무무')&&names.includes('브라움'))||(beach&&tango))&&!names[0]&&!names[14];
   return i=>{
    const row=Math.floor(i/7),col=i%7;
-   if(staggered&&row%2)return col===6?i:row*7+5-col;
+   if(odd&&row%2)return col===6?i:row*7+5-col;
+   if(!odd&&even&&row%2===0)return col===0?i:row*7+7-col;
    return row*7+6-col;
   };
+ }
+ function adjacent(i,j){
+  if(i<0||j<0)return false;
+  const x=k=>2*(k%7)+Math.floor(k/7)%2;
+  const dy=Math.abs(Math.floor(i/7)-Math.floor(j/7));
+  return dy<=1&&Math.abs(x(i)-x(j))+dy===2;
+ }
+ function positionNotes(names){
+  const notes=[];
+  const add=text=>notes.push(element('div','instrument-status',text));
+  const nearby=unit=>names.filter((name,i)=>name&&adjacent(i,names.indexOf(unit)));
+  if(names.includes('그웬')){
+   const near=nearby('그웬');
+   const outside=['쉬바나','레오나','문도 박사','애니','누누와 윌럼프','티버'].filter(n=>names.includes(n)&&!near.includes(n));
+   add('그웬 시작 인접 '+near.length+'/6'+(outside.length?' · 떨어진 전열 '+outside.join('·'):'')+' · 첫 12초 동안 안개 안에 있는 아군만 내구력 +10%');
+  }
+  if(names.includes('아무무')){
+   const near=nearby('아무무');
+   add(near.length?'이모코어 미발동 · 아무무 옆 '+near.join('·')+' 이동 필요':'이모코어 · 아무무 주변 비움');
+  }
+  if(names.includes('트위스티드 페이트')){
+   const near=nearby('트위스티드 페이트');
+   add(near.length===1?'탱고 · 트페 바로 옆 '+near[0]:near.length?'탱고 · 같은 거리 '+near.join('·')+' 중 원하는 기물만 붙이세요.':'탱고 · 원하는 파트너 한 명을 트페 옆에 붙이세요.');
+  }
+  return notes;
  }
  function beachMembers(units){
   const data=window.TFT_BOARD_DATA;
@@ -221,14 +249,7 @@ window.MattoCompDetails=(()=>{
  }
  function instrumentStatus(names,members){
   const instruments=[names.indexOf('봉고'),names.indexOf('우쿨렐레')];
-  const x=i=>2*(i%7)+Math.floor(i/7)%2;
-  const missed=members.filter(name=>{
-   const i=names.indexOf(name);
-   return !instruments.some(j=>{
-    const dy=Math.abs(Math.floor(i/7)-Math.floor(j/7));
-    return dy<=1&&Math.abs(x(i)-x(j))+dy===2;
-   });
-  });
+  const missed=members.filter(name=>!instruments.some(j=>adjacent(names.indexOf(name),j)));
   const label='비치 팝 악기 인접 '+(members.length-missed.length)+'/'+members.length;
   return element('div','instrument-status',label+(missed.length?' · 범위 밖 '+missed.join('·'):' · 전원 인접'));
  }
@@ -295,10 +316,9 @@ window.MattoCompDetails=(()=>{
    }
    const tag=element('small','',enemy===observed?'같은 로비에서 앞선 상대 계열 · 배치 효과 미확인':'스킬 기반 대응 · 상성 통계 부족');
    body.replaceChildren(tag,direction,board,element('small','','내 보드 · 위쪽이 전방 · 금색 테두리는 기본 배치에서 이동'));
-   if(matchups.beach?.length){
-    const names=Array.from({length:28},(_,i)=>layout[i]);
-    board.after(instrumentStatus(names,matchups.beach));
-   }
+   const names=Array.from({length:28},(_,i)=>layout[i]);
+   board.after(...positionNotes(names));
+   if(matchups.beach?.length)board.after(instrumentStatus(names,matchups.beach));
    for(const [label,tip] of [['주의',warnings[enemy]],['첫 배치',opening],['안 풀리면',adjust]]){
     const line=element('div','matchup-line');
     line.append(element('b','',label),element('span','',tip));body.append(line);
@@ -316,6 +336,7 @@ window.MattoCompDetails=(()=>{
    if(onApply){item.href=url;item.target='_blank';item.rel='noopener noreferrer';}
    refs.append(item);
   }
+  if(units.includes('그웬'))source('선율의 심장 · 안개 효과','https://tft.tools/info/traits/da_gwen19_uniquetrait');
   if(video)source(video,'https://youtu.be/'+id);
   if(slug)source('TFT Academy 12/30 · 유사 조합 배치','https://tftacademy.com/tierlist/comps/set-19-'+slug);
   if(!id?.startsWith('LBJ5iu3WGC4'))source('50k Points 12/25 · 배치 기본기','https://youtu.be/LBJ5iu3WGC4?t=25');
@@ -324,5 +345,5 @@ window.MattoCompDetails=(()=>{
   refs.append(element('small','','19.2b · 공략의 기본 진형과 스킬을 참고해 마또가 조정한 배치예요. 최종 순위 기록에는 전투별 좌표가 없어 배치에 따른 승률은 확인할 수 없어요.'));
   host.append(element('strong','','마또 정찰 제안 · 상대 선택'),tabs,body,refs);draw();return host;
  }
- return {boardMirror,beachMembers,instrumentStatus,matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
+ return {boardMirror,positionNotes,beachMembers,instrumentStatus,matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();
