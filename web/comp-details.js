@@ -259,24 +259,24 @@ window.MattoCompDetails=(()=>{
   const body=element('div','matchup-content');
   body.setAttribute('aria-live','polite');
   const enemies={
-   '키아나':['키아나 리롤','키아나·이블린 진입'],
-   '잭스':['잭스 리롤','잭스·나서스 진입'],
-   '드레이븐':['드레이븐·카이사','드레이븐·카이사 집중'],
-   '아리':['매니저 아리','아리·말자하 집중'],
-   '쓰레쉬':['클래식 진','쓰레쉬 위치'],
-   '요릭':['요릭 원탱','중앙 요릭 · 케일'],
-   '자크':['자크 원탱','중앙 자크 · 베인'],
-   '애니':['애니 원탱','중앙 애니 · 애쉬']
+   '키아나':['키아나 리롤','상대 키아나 진입'],
+   '잭스':['잭스 리롤','상대 잭스 진입'],
+   '드레이븐':['드레이븐·카이사','상대 드레이븐 위치'],
+   '아리':['매니저 아리','상대 아리 위치'],
+   '쓰레쉬':['클래식 진','상대 쓰레쉬 위치'],
+   '요릭':['요릭 원탱','상대 요릭 중앙 · 상대 주 딜러'],
+   '자크':['자크 원탱','상대 자크 중앙 · 상대 주 딜러'],
+   '애니':['애니 원탱','상대 애니 중앙 · 상대 주 딜러']
   };
   const warnings={
-   '키아나':'돌진 직선에 딜러까지 겹치거나 이블린이 뒤를 잡는지 보세요.',
-   '잭스':'잭스가 나서스의 회복 구역 안에서 오래 때릴수록 위험해요.',
-   '드레이븐':'드레이븐의 소용돌이가 한쪽 전열에 오래 남는지 확인하세요.',
-   '아리':'말자하가 마법 저항력을 깎은 대상에 아리의 공격이 집중될 수 있어요.',
-   '쓰레쉬':'쓰레쉬는 멀리 있는 적을 매료해요. 가장 먼 칸의 기물을 확인하세요.',
-   '요릭':'요릭 근처에 뭉치면 둔화와 케일의 범위 피해가 겹쳐요.',
-   '자크':'자크가 뛰어든 대상 옆까지 떠요. 딜러가 함께 뜨는지 보세요.',
-   '애니':'애니의 원뿔 공격에 전열이 함께 맞으면 회복이 줄어요.'
+   '키아나':'상대 키아나의 돌진 경로에 아군 딜러가 겹치지 않게 하세요. 상대 이블린도 있으면 후열을 혼자 두지 마세요.',
+   '잭스':'상대 잭스가 오래 때릴수록 위험해요. 상대 나서스도 있으면 회복 구역을 확인하세요.',
+   '드레이븐':'상대 드레이븐의 소용돌이가 아군 전열 한쪽에 오래 남는지 확인하세요.',
+   '아리':'상대 아리가 누구를 노리는지 보세요. 상대 말자하도 있으면 파쇄와 여우불이 겹칠 수 있어요.',
+   '쓰레쉬':'상대 쓰레쉬가 매료할 수 있는 가장 먼 칸에 아군 주 딜러를 두지 마세요.',
+   '요릭':'상대 요릭 주변에 아군이 뭉치면 여러 명이 함께 둔화돼요.',
+   '자크':'상대 자크가 뛰어든 대상 옆까지 떠요. 아군 딜러가 함께 뜨는지 보세요.',
+   '애니':'상대 애니의 원뿔 공격에 아군 전열이 함께 맞으면 회복량이 줄어요.'
   };
   const [exact,stars,observed]=matchups.sample;
   const evidence=element('small');
@@ -296,7 +296,10 @@ window.MattoCompDetails=(()=>{
     '목표 성급을 갖추고 2위로 끝난 로비에서 이 상대 계열이 앞섰어요. 직접 대결 여부와 실제 칸 배치는 알 수 없어요.':
     '이 상대는 정찰할 때 주의할 기물과 스킬을 기준으로 골랐어요. 불리한 상성으로 확정하기에는 기록이 부족해요.';
    const right=['요릭','자크','애니'].includes(enemy)!==flipped;
+   const side=right?'오른쪽':'왼쪽';
    const direction=element('div','matchup-direction',enemies[enemy][1]+(right?' 오른쪽 →':' ← 왼쪽'));
+   const orient=text=>text.replaceAll('상대 주 딜러 쪽','상대 주 딜러가 있는 '+side)
+    .replace('상대 주 딜러와 반대쪽','상대 주 딜러 반대편인 '+(right?'왼쪽':'오른쪽'));
    const board=element('div','matchup-grid'),layout={};
    const original=[];
    slots.forEach((slot,i)=>{original[slot]=units[i];});
@@ -315,11 +318,11 @@ window.MattoCompDetails=(()=>{
     board.append(cell);
    }
    const tag=element('small','',enemy===observed?'같은 로비에서 앞선 상대 계열 · 배치 효과 미확인':'스킬 기반 대응 · 상성 통계 부족');
-   body.replaceChildren(tag,direction,board,element('small','','내 보드 · 위쪽이 전방 · 금색 테두리는 기본 배치에서 이동'));
+   body.replaceChildren(tag,direction,board,element('small','','아군 배치 · 위쪽이 전방 · 금색 테두리는 이동한 기물'));
    const names=Array.from({length:28},(_,i)=>layout[i]);
    board.after(...positionNotes(names));
    if(matchups.beach?.length)board.after(instrumentStatus(names,matchups.beach));
-   for(const [label,tip] of [['주의',warnings[enemy]],['첫 배치',opening],['안 풀리면',adjust]]){
+   for(const [label,tip] of [['주의',warnings[enemy]],['첫 배치',orient(opening)],['안 풀리면',orient(adjust)]]){
     const line=element('div','matchup-line');
     line.append(element('b','',label),element('span','',tip));body.append(line);
    }

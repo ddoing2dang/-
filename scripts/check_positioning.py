@@ -52,6 +52,23 @@ def check(board, members, label):
         assert members <= hit, (label, members - hit)
 
 
+def check_sides(units, cases, champions, title):
+    # An unqualified name in a move must belong to the board being edited.
+    aliases = {'그브': '그레이브즈', '미포': '미스 포츈', '트페': '트위스티드 페이트',
+               '누누': '누누와 윌럼프', '문도': '문도 박사', '모데': '모데카이저'}
+    own = {n.split(' (')[0] for n in units}
+    names = sorted(champions | aliases.keys(), key=len, reverse=True)
+    pattern = r'(?<![가-힣])(?:(상대|아군) )?(' + '|'.join(map(re.escape, names)) + r')(?=$|[^가-힣]|[이가은는을를의와과도만에로뒤옆앞])'
+    for enemy, _, opening, adjust in cases:
+        for side, name in re.findall(pattern, opening + ' ' + adjust):
+            unit = aliases.get(name, name)
+            if side == '상대':
+                assert unit == enemy or (enemy, unit) == ('잭스', '나서스'), (title, enemy, name)
+            else:
+                assert unit in own, (title, enemy, name)
+                assert unit != enemy or side == '아군', (title, enemy, '미러전 기물 구분 필요')
+
+
 def main():
     data = json.loads(read('data/latest.json'))
     assert data == json.loads(read('web/data.js').splitlines()[0].split('=', 1)[1].strip()[:-1])
@@ -67,6 +84,7 @@ def main():
     for deck in data['recommendations']:
         title = deck['title']
         units, cases = plans[title]
+        check_sides(units, cases, {c['name'].split(' (')[0] for c in catalog['champions']}, title)
         base = {name: int(slot) for slot, name in deck['layout'].items()}
         assert deck['patch'] == '19.2b' and len(cases) == 2 and set(units) == set(base), title
         assert len(units) == len(base) == len(deck['layout']), title
