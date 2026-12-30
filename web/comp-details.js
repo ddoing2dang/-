@@ -204,5 +204,91 @@ window.MattoCompDetails=(()=>{
   if(ratings?.kind==='editorial')host.append(element('p','comp-muted',ratings.patch+' · SeeMeta 공략 등급 · 경기 통계와 별도'));
   host.append(list);draw();
  }
- return {activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
+ function matchupPanel(matchups,champions,onApply){
+  const {units,base,plans,notes}=matchups;
+  const host=element('section','matchup'),tabs=element('div','matchup-options');
+  const body=element('div','matchup-content');
+  body.setAttribute('aria-live','polite');
+  const enemies={
+   '키아나':['키아나 리롤','키아나·이블린 진입'],
+   '잭스':['잭스 리롤','잭스·나서스 진입'],
+   '드레이븐':['드레이븐·카이사','드레이븐·카이사 집중'],
+   '아리':['매니저 아리','아리·말자하 집중'],
+   '쓰레쉬':['클래식 진','쓰레쉬 위치'],
+   '요릭':['요릭 원탱','중앙 요릭 · 케일'],
+   '자크':['자크 원탱','중앙 자크 · 베인'],
+   '애니':['애니 원탱','중앙 애니 · 애쉬']
+  };
+  const warnings={
+   '키아나':'돌진 직선에 딜러까지 겹치거나 이블린이 뒤를 잡는지 보세요.',
+   '잭스':'잭스가 나서스의 회복 구역 안에서 오래 때릴수록 위험해요.',
+   '드레이븐':'드레이븐의 소용돌이가 한쪽 전열에 오래 남는지 확인하세요.',
+   '아리':'말자하가 마법 저항력을 깎은 대상에 아리의 공격이 집중될 수 있어요.',
+   '쓰레쉬':'쓰레쉬는 멀리 있는 적을 매료해요. 가장 먼 칸의 기물을 확인하세요.',
+   '요릭':'요릭 근처에 뭉치면 둔화와 케일의 범위 피해가 겹쳐요.',
+   '자크':'자크가 뛰어든 대상 옆까지 떠요. 딜러가 함께 뜨는지 보세요.',
+   '애니':'애니의 원뿔 공격에 전열이 함께 맞으면 회복이 줄어요.'
+  };
+  const [exact,stars,observed]=matchups.sample;
+  const evidence=element('small');
+  let choice=Math.max(0,plans.findIndex(([enemy])=>enemy===observed)),flipped=false;
+  function control(label,action){
+   const button=element('button','',label);
+   button.type='button';button.onclick=action;
+   return button;
+  }
+  plans.forEach(([enemy],i)=>tabs.append(control(enemies[enemy][0],()=>{choice=i;draw();})));
+  const flip=control('좌우 반전',()=>{flipped=!flipped;draw();});
+  tabs.append(flip);
+  function draw(){
+   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(b===flip?flipped:i===choice)));
+   const [enemy,slots,opening,adjust]=plans[choice];
+   evidence.textContent=enemy===observed?
+    '목표 성급을 갖추고 2위로 끝난 로비에서 이 상대 계열이 앞섰어요. 직접 대결 여부와 실제 칸 배치는 알 수 없어요.':
+    '이 상대는 정찰할 때 주의할 기물과 스킬을 기준으로 골랐어요. 불리한 상성으로 확정하기에는 기록이 부족해요.';
+   const right=['요릭','자크','애니'].includes(enemy)!==flipped;
+   const direction=element('div','matchup-direction',enemies[enemy][1]+(right?' 오른쪽 →':' ← 왼쪽'));
+   const board=element('div','matchup-grid'),layout={};
+   const position=i=>flipped?Math.floor(i/7)*7+6-i%7:i;
+   slots.forEach((slot,i)=>{layout[position(slot)]=units[i];});
+   for(let i=0;i<28;i++){
+    const cell=element('div','matchup-cell'),name=layout[i];
+    if(name){
+     const moved=i!==base[units.indexOf(name)];
+     cell.classList.toggle('moved',moved);
+     cell.title=name+' · '+(Math.floor(i/7)+1)+'열 '+(i%7+1)+'칸'+(moved?' · 이동':'');
+     const img=element('img');
+     window.TFTPortraits.image(img,champions.find(c=>c.name===name)||{name});
+     cell.append(img,element('span','',name.split(' (')[0].replace('트위스티드 페이트','트페').replace('미스 포츈','미포').replace('그레이브즈','그브').replace('누누와 윌럼프','누누').replace('문도 박사','문도')));
+    }
+    board.append(cell);
+   }
+   const tag=element('small','',enemy===observed?'같은 로비에서 앞선 상대 계열 · 배치 효과 미확인':'스킬 기반 대응 · 상성 통계 부족');
+   body.replaceChildren(tag,direction,board,element('small','','내 보드 · 위쪽이 전방 · 금색 테두리는 기본 배치에서 이동'));
+   for(const [label,tip] of [['주의',warnings[enemy]],['첫 배치',opening],['안 풀리면',adjust]]){
+    const line=element('div','matchup-line');
+    line.append(element('b','',label),element('span','',tip));body.append(line);
+   }
+   if(onApply){
+    const apply=control('이 배치로 적용하기',()=>onApply(layout));
+    apply.className='matchup-apply';body.append(apply);
+   }
+  }
+  const [slug,note,video,id]=notes;
+  const refs=element('details','matchup-refs');
+  refs.append(element('summary','','참고 공략 · 배치 근거'+(observed?' · 2위 로비 기록 포함':'')),element('div','',note));
+  function source(label,url){
+   const item=element(onApply?'a':'span','',label);
+   if(onApply){item.href=url;item.target='_blank';item.rel='noopener noreferrer';}
+   refs.append(item);
+  }
+  if(video)source(video,'https://youtu.be/'+id);
+  if(slug)source('TFT Academy 12/30 · 유사 조합 배치','https://tftacademy.com/tierlist/comps/set-19-'+slug);
+  if(!id?.startsWith('LBJ5iu3WGC4'))source('50k Points 12/25 · 배치 기본기','https://youtu.be/LBJ5iu3WGC4?t=25');
+  source('LoLCHESS · 글로벌 TOP 10 참여 랭크','https://lolchess.gg/leaderboards?region=global&mode=ranked');
+  refs.append(element('small','','12/25 0시~12/31 7시 2분 기준 · 381경기 중 이 덱의 레벨·기물·상징 일치 '+exact+'건, 목표 성급 이상 '+stars+'건. 장비까지 맞은 기록은 없어요.'),evidence);
+  refs.append(element('small','','19.2b · 공략의 기본 진형과 스킬을 참고해 마또가 조정한 배치예요. 최종 순위 기록에는 전투별 좌표가 없어 배치에 따른 승률은 확인할 수 없어요.'));
+  host.append(element('strong','','마또 정찰 제안 · 상대 선택'),tabs,body,refs);draw();return host;
+ }
+ return {matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();

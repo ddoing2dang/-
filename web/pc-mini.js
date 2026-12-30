@@ -26,6 +26,10 @@ function renderCoach(d){
   b.setAttribute('aria-pressed',String(name===chosenPlan));
   b.onclick=()=>{chosenPlan=name;renderDetail();};tabs.append(b);
  }
+ if(chosenPlan==='상성 배치'&&d.levelTips?.matchups&&window.MattoCompDetails?.matchupPanel){
+  $('content').append(tabs,MattoCompDetails.matchupPanel(d.levelTips.matchups,payload.catalogs.champions));
+  return;
+ }
  const list=element('ol',undefined,'level-tip-lines');
  for(const line of plans[chosenPlan]||[])list.append(element('li',line));
  $('content').append(tabs,list);

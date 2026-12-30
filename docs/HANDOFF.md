@@ -23,6 +23,7 @@ git diff --stat HEAD origin/main
 |---|---|
 | 추천 목록과 배치 | web/app.js, web/index.html, web/style.css. 숫자만 표시하는 목록 번호, 검색, 즐겨찾기, 한 번 더 누르면 해제되는 운영덱·리롤덱 필터 유지 |
 | 팀코드와 순서 | web/engine.js, web/codes.js, data/team-planner-set19.json. 실제 기물과 소환물을 구분하고 배치·아이템·팀코드의 연결 유지 |
+| 상성 배치 | web/pc-level-tips.js의 mattoPositions와 mattoPositionNotes, web/comp-details.js의 matchupPanel을 메인과 미니창에서 공유 |
 | 운영 코치 | web/pc-level-tips.js의 forDeck과 mattoPivotTips. web/app.js의 coachPanel과 web/desktop-tools.js, web/pc-mini.js가 공유 |
 | 증강과 시너지 | web/comp-details.js, web/comp-details.css, web/board-data.js. 현재 켜진 단계 효과와 증강 설명은 제자리에서 접고 펼친다. 유물 추천은 scripts/artifact_guides.py 확인 |
 | PC 화면 | 배치판과 3줄 설명 하단 정렬, 버튼 중앙 정렬 유지. 시뮬레이션에서 배치 편집. 추천 탭 우측 배너는 web/matto-links.js와 web/matto-links.webp. 6초 회전, 마우스 정지, SOOP·마이주·롤체지지 링크 |
@@ -64,3 +65,9 @@ node -e "const d=require('./data/latest.json'),r=d.recommendations,a=require('no
 - PC와 Android는 main의 web 스냅샷을 내려받는다. data/latest.json은 별도로 갱신된다. web/sw.js의 캐시와 새 자산 목록도 확인한다. 네이티브 셸 변경은 웹 자동 패치로 전달되지 않으며 구형 PC 미니창의 20개 제한이 남을 수 있다.
 - main에서 desktop/matto/**, app/**, scripts/bundle-web.cjs 또는 빌드 워크플로 수정 시 자동 빌드가 시작될 수 있다. 사용자가 빌드를 요청하지 않은 경우 범위와 트리거를 검토한다. GitHub push 워크플로를 모두 생략하려면 해당 커밋의 [skip ci]가 데이터 갱신까지 건너뛴다는 점도 고려한다. [skip data refresh]는 이 저장소의 데이터 작업만 생략한다.
 - 결과를 공유할 때 변경 커밋, 확인한 데이터, 실행하지 않은 테스트와 배포 한계를 구분한다. 팀원이 이어받을 내용은 관련 파일과 남은 문제를 커밋 설명에 기록한다.
+
+## 2026-12-31 상성 배치 검토
+
+- 19.2b 추천 25개에 대응 2가지씩을 넣었다. 각 plans의 좌표는 units 순서에 대응하며 소환물을 포함한다. 0~6이 전방, 21~27이 후방이다. 덱 이름·패치·기물 집합이 달라지면 기존 배치안을 숨긴다. 갱신할 때 기물별 좌표와 공략 링크를 함께 검토한다. mattoScoutingSample에는 동일 조건 수와 그중 목표 성급 이상인 수, 해당 덱이 목표 성급을 갖추고 2위로 마친 로비에서 앞선 계열의 대표 기물을 기록했다. 이 기록은 추천 순위 집계와 별도다.
+- 12월 25일 0시 이후 [LoLCHESS](https://lolchess.gg/leaderboards?region=global&mode=ranked) 12월 31일 07:02:45 스냅샷에서 글로벌 상위 10명 참여 7개 서버 랭크 381경기를 ID로 중복 제거해 확인했다. 마지막 경기 시작은 한국 시간 12월 31일 06시 54분이다. 같은 레벨·기물·지정 상징 324건 중 목표 성급 이상은 15건, 이 중 2위는 4건이고 권장 장비까지 전부 일치한 기록은 없었다. 같은 로비 상위 두 계열은 정찰 상대를 고르는 참고 자료로만 사용했다. 라운드 대진·좌표·패인을 알 수 없어 직접 대결 승률이나 확정 약상성으로 표시하지 않는다.
+- [TFT Academy](https://tftacademy.com/tierlist/comps)의 12월 30일 유사 조합 위치와 배치 팁, LoLCHESS 스킬, 12월 25~31일 공개 영상의 설명과 확인 가능한 화면을 참고했다. 영상별 링크는 mattoPositionNotes에 있다. 매니저 아리와 재주꾼 베인 트페는 일반 배치 원칙을 적용했다. OP.GG·Tactics.tools의 조합 집계는 대전 위치의 근거에서 제외했다. 뚜빠 영상 설명 중 매니저 아리 관련 주의점은 정찰 참고용이며 영상에 인용된 19.2 수치를 합산하지 않았다.
