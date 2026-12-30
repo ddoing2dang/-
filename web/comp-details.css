@@ -97,3 +97,4 @@
 .matchup .matchup-refs{margin-top:8px;font-size:13px;border-top:1px solid var(--line);padding:8px 0 0}
 .matchup-refs summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .matchup-refs a,.matchup-refs span{display:block;width:fit-content;color:var(--accent);margin:6px 0}
+.instrument-status{padding:6px 9px;margin:5px 0;border-radius:8px;background:var(--soft);color:var(--accent);font-size:13px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}

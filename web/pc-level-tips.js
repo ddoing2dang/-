@@ -25,8 +25,8 @@ const mattoPositions={
   ["요릭",[3,5,1,0,2,27,26,25,21],"브라움이 요릭을 잡고 카이사·드레이븐·트페는 케일 쪽 뒤에 붙여요. 베인은 반대 끝에 둬요.","요릭에 화력이 모이지 않으면 카이사와 트페의 위치를 바꿔 첫 공격 대상을 맞춰요."],
  ]},
  "[상징] 비치 팝 유미":{units:["자크","타릭","우쿨렐레","일라오이","신드라","봉고","파이크","그레이브즈","레넥톤","탈리야","유미"],plans:[
-  ["키아나",[0,8,16,3,24,15,9,7,5,22,23],"자크와 타릭으로 진입을 받아요. 탈리야와 유미는 키아나 정면을 피해 봉고와 우쿨렐레 옆에 둬요.","탈리야가 첫 서핑 전에 맞으면 그레이브즈를 자크 옆 1열로 올리고 후열과 악기를 함께 옮기세요."],
-  ["자크",[3,9,19,5,21,18,12,11,1,25,26],"자크끼리 중앙에서 맞붙게 하고 파이크와 그레이브즈는 베인 쪽으로 붙여요. 탈리야와 유미는 악기 옆에 둬요.","도약에 후열이 묶이면 탈리야와 유미 사이를 한 칸 벌리고 악기 인접 표시를 다시 보세요."],
+  ["키아나",[1,9,8,2,18,17,10,15,7,23,24],"자크와 일라오이가 먼저 맞고 그브는 우쿨렐레 뒤에서 합류해요. 탈리야·유미는 봉고 뒤에, 신드라는 봉고 옆에 둬요.","키아나가 탈리야 쪽으로 꺾이면 타릭과 레넥톤을 바꿔 진입을 막아요. 악기와 후열은 그대로 두세요."],
+  ["자크",[3,9,10,4,20,19,12,17,11,25,26],"자크를 중앙에 맞대고 우쿨렐레를 그 뒤에 둬요. 베인 쪽에 봉고와 신드라를 붙이고 탈리야와 유미는 봉고 뒤에 둬요.","도약에 그브가 함께 뜨면 파이크와 그브의 자리를 바꿔요. 두 칸 모두 악기에 닿아요."],
  ]},
  "아이오닉 징크스":{units:["레오나","쉬바나","애니","그웬","문도 박사","누누와 윌럼프","티버","미스 포츈","징크스"],plans:[
   ["키아나",[2,0,9,8,4,6,7,25,23],"쉬바나와 티버로 진입을 막고 그웬은 그 옆에서 가로로 베게 둬요. 징크스는 직선 밖으로 빼요.","키아나가 안쪽으로 파고들면 레오나를 쉬바나 옆에 붙이고 미스 포츈은 징크스와 떨어뜨려요."],
@@ -162,7 +162,8 @@ function mattoMatchups(d){
  if(d.patch!=='19.2b'||!record||!notes||!d.layout)return null;
  const indices=new Map(Object.entries(d.layout).map(([slot,name])=>[name,Number(slot)]));
  if(record.units.length!==Object.keys(d.layout).length||!record.units.every(n=>indices.has(n)))return null;
- return {...record,sample:mattoScoutingSample[d.title],base:record.units.map(n=>indices.get(n)),notes};
+ const beach=record.units.includes('우쿨렐레')&&window.MattoCompDetails?.beachMembers?window.MattoCompDetails.beachMembers(window.MattoCompDetails.deckUnits(d)):[];
+ return {...record,beach,sample:mattoScoutingSample[d.title],base:record.units.map(n=>indices.get(n)),notes};
 }
 const mattoPivotTips={
  '하트스틸 아펠리오스':['아펠리오스가 겹치면 크산테와 레오나를 남기고 자야와 오공을 함께 모으세요.','자야가 먼저 2성이면 무한의 대검을 넘기고 고풍으로 옮기세요.','알룬이나 요네 한쪽이 2성인지 확인하세요. 열리기 전에는 기존 딜러를 팔지 마세요.','해금 뒤에도 늦으면 앞줄을 먼저 보강하고 구인수는 임시 원거리 딜러에게 맡기세요.'],

@@ -204,6 +204,34 @@ window.MattoCompDetails=(()=>{
   if(ratings?.kind==='editorial')host.append(element('p','comp-muted',ratings.patch+' · SeeMeta 공략 등급 · 경기 통계와 별도'));
   host.append(list);draw();
  }
+ // Odd rows sit half a hex farther right. Reflect around x=3 when the
+ // two instruments are present and the offset edge is empty on both rows.
+ function boardMirror(names){
+  const staggered=names.includes('봉고')&&names.includes('우쿨렐레')&&!names[13]&&!names[27];
+  return i=>{
+   const row=Math.floor(i/7),col=i%7;
+   if(staggered&&row%2)return col===6?i:row*7+5-col;
+   return row*7+6-col;
+  };
+ }
+ function beachMembers(units){
+  const data=window.TFT_BOARD_DATA;
+  const native=new Set(data.champions.filter(c=>c.traits.includes('BeachPop')).map(c=>c.name));
+  return units.filter(u=>native.has(u.name)||u.items?.some(it=>data.emblems[it]==='BeachPop')).map(u=>u.name);
+ }
+ function instrumentStatus(names,members){
+  const instruments=[names.indexOf('봉고'),names.indexOf('우쿨렐레')];
+  const x=i=>2*(i%7)+Math.floor(i/7)%2;
+  const missed=members.filter(name=>{
+   const i=names.indexOf(name);
+   return !instruments.some(j=>{
+    const dy=Math.abs(Math.floor(i/7)-Math.floor(j/7));
+    return dy<=1&&Math.abs(x(i)-x(j))+dy===2;
+   });
+  });
+  const label='비치 팝 악기 인접 '+(members.length-missed.length)+'/'+members.length;
+  return element('div','instrument-status',label+(missed.length?' · 범위 밖 '+missed.join('·'):' · 전원 인접'));
+ }
  function matchupPanel(matchups,champions,onApply){
   const {units,base,plans,notes}=matchups;
   const host=element('section','matchup'),tabs=element('div','matchup-options');
@@ -249,7 +277,9 @@ window.MattoCompDetails=(()=>{
    const right=['요릭','자크','애니'].includes(enemy)!==flipped;
    const direction=element('div','matchup-direction',enemies[enemy][1]+(right?' 오른쪽 →':' ← 왼쪽'));
    const board=element('div','matchup-grid'),layout={};
-   const position=i=>flipped?Math.floor(i/7)*7+6-i%7:i;
+   const original=[];
+   slots.forEach((slot,i)=>{original[slot]=units[i];});
+   const position=flipped?boardMirror(original):i=>i;
    slots.forEach((slot,i)=>{layout[position(slot)]=units[i];});
    for(let i=0;i<28;i++){
     const cell=element('div','matchup-cell'),name=layout[i];
@@ -265,6 +295,10 @@ window.MattoCompDetails=(()=>{
    }
    const tag=element('small','',enemy===observed?'같은 로비에서 앞선 상대 계열 · 배치 효과 미확인':'스킬 기반 대응 · 상성 통계 부족');
    body.replaceChildren(tag,direction,board,element('small','','내 보드 · 위쪽이 전방 · 금색 테두리는 기본 배치에서 이동'));
+   if(matchups.beach?.length){
+    const names=Array.from({length:28},(_,i)=>layout[i]);
+    board.after(instrumentStatus(names,matchups.beach));
+   }
    for(const [label,tip] of [['주의',warnings[enemy]],['첫 배치',opening],['안 풀리면',adjust]]){
     const line=element('div','matchup-line');
     line.append(element('b','',label),element('span','',tip));body.append(line);
@@ -290,5 +324,5 @@ window.MattoCompDetails=(()=>{
   refs.append(element('small','','19.2b · 공략의 기본 진형과 스킬을 참고해 마또가 조정한 배치예요. 최종 순위 기록에는 전투별 좌표가 없어 배치에 따른 승률은 확인할 수 없어요.'));
   host.append(element('strong','','마또 정찰 제안 · 상대 선택'),tabs,body,refs);draw();return host;
  }
- return {matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
+ return {boardMirror,beachMembers,instrumentStatus,matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();

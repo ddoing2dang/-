@@ -68,6 +68,11 @@ function renderBoard(){
   $('carryCards').append(MattoCompDetails.artifactPanel((guide?.artifactRecommendations||[]).filter(r=>state.units.some(u=>u.name===r.unit)),catalogs,data.patch));
  const rows=selected.map((r,i)=>same? [...r,...(guide.augmentSuggestions?.[i]||[])]:r);
  $('boardActiveTraits').replaceChildren(MattoCompDetails.traitPanel(MattoCompDetails.activeTraits(state.units)));
+ const boardNames=state.units.map(u=>u.name);
+ if(boardNames.includes('봉고')&&boardNames.includes('우쿨렐레')){
+  const members=MattoCompDetails.beachMembers(state.units);
+  if(members.length)$('boardActiveTraits').prepend(MattoCompDetails.instrumentStatus(boardNames,members));
+ }
  $('boardAugments').replaceChildren(MattoCompDetails.augmentPanel(rows,catalogs.augments,ratings,selected));
 }
 function status(offline=false,message=''){const date=new Date(data.publishedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});$('patchLabel').textContent='공략 기준 '+data.patch+' · 추천 '+data.recommendations.length;$('dataStatus').textContent=`${date} 갱신 · ${offline?'저장된 데이터':'최신 데이터'}\n${data.refreshReport.sourceReports.map(s=>sourceNames[s.id]+' '+(s.status==='unavailable'?'수집 보류':s.collected+'개')).join(' · ')}${message?'\n'+message:''}`}
@@ -400,7 +405,7 @@ function renderEditor(){for(const [id,k] of [['editTitle','title'],['editSubtitl
 for(const [id,type] of [['unitSearch','champions'],['itemSearch','items'],['augmentSearch','augments']])$(id).oninput=()=>renderCatalog(type);
 for(const [id,k] of [['editTitle','title'],['editSubtitle','subtitle'],['editSummary','summary'],['editTier','tier']])$(id).oninput=()=>{state[k]=$(id).value;save()};
 $('removeUnit').onclick=()=>{state.units[selected]={name:'',star:2,items:[]};save();renderItemSlots()};$('unitStars').onchange=()=>{state.units[selected].star=Math.max(2,Math.min(3,Number($('unitStars').value)||2));save()};$('removeItem').onclick=()=>{state.units[selected].items[itemSlot]='';save();renderItemSlots()};$('removeAugment').onclick=()=>{state.augments[augmentSlot]='';save();renderAugmentSlots()};$('reset').onclick=()=>{state=TFT.blank();selected=itemSlot=augmentSlot=0;selectionVisible=false;save();renderEditor();toast('배치를 모두 초기화했습니다.')};$('undo').onclick=()=>{if(history.length){future.push(lastSnapshot);restore(history.pop())}};$('redo').onclick=()=>{if(future.length){history.push(lastSnapshot);restore(future.pop())}};
-$('mirrorBoard').onclick=()=>{const mirror=i=>Math.floor(i/7)*7+6-i%7;state.units=state.units.map((_,i,units)=>units[mirror(i)]);selected=mirror(selected);save();renderItemSlots();toast('배치를 좌우 반전했습니다.');};
+$('mirrorBoard').onclick=()=>{const mirror=MattoCompDetails.boardMirror(state.units.map(u=>u.name));state.units=state.units.map((_,i,units)=>units[mirror(i)]);selected=mirror(selected);save();renderItemSlots();toast('배치를 좌우 반전했습니다.');};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea')){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
 function setTheme(light){document.body.classList.toggle('light',light);$('theme').textContent=light?'블랙 모드':'화이트 모드';$('globalTheme').textContent=$('theme').textContent;$('globalTheme').setAttribute('aria-pressed',String(light));$('theme').setAttribute('aria-pressed',String(light));try{localStorage.setItem(key+'-light',String(light))}catch{}}$('theme').onclick=()=>setTheme(!document.body.classList.contains('light'));
 $('globalTheme').onclick=()=>$('theme').click();
