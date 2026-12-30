@@ -107,7 +107,7 @@ def build():
         carries=[[n,*v] for n,v in equipment.items()]
         title=g['name'].replace('Ionic Spark', '아이오닉').replace('True Damage', '트루 데미지').replace('Heartsteel', '하트스틸')
         carries.sort(key=lambda c:(c[0] not in title,-len(c)))
-        primary={'재즈 징크스미치':'징크스','알리스타 오로라':'오로라','[상징] 비치 팝 유미':'탈리야'}.get(title)
+        primary={'재즈 징크스미치':'징크스','알리스타 오로라':'오로라','[상징] 비치 팝 유미':'탈리야','매니저 아리 알룬':'아리','락 베인 파이크':'베인'}.get(title)
         if primary in equipment:
             carries.sort(key=lambda c:c[0]!=primary)
         summary=[f'{level}레벨 완성 배치 · '+', '.join(n for n in units if n not in summons),*[c[0]+' · '+' / '.join(c[1:]) for c in carries[:2]]][:3]
@@ -163,6 +163,17 @@ def build():
         raise ValueError('Invalid or duplicate Set 19 planner code')
     from server_coach import attach
     attach(result,{c['ingameKey']:c['name'] for c in champions.values()},fetch)
+    if sum(d['hot'] for d in result['recommendations'])!=5:
+        raise ValueError('Missing hot decks')
+    item_names={x['name'] for x in policy}
+    for deck in result['recommendations']:
+        real=[name for name in deck['units'] if name not in deck['summons']]
+        if (len(real)!=deck['level'] or len({team_codes[name] for name in real})!=len(real)
+            or len(deck['tipLines'])!=3 or deck['mainCarry'] not in deck['equipment']
+            or any(deck['stars'][slot] not in (2,3) for slot,n in deck['layout'].items() if n in real)
+            or not set(deck['equipment'])<=set(deck['units'])
+            or any(it not in item_names for gear in deck['equipment'].values() for it in gear)):
+            raise ValueError('Incomplete deck data: '+deck['title'])
     outputs={'data/tier-review-set19.json':compact(tier_audit),'data/item-catalog-set19.json':compact(dict(season=19,items=policy)),'data/catalog.json':compact([c['name'] for c in catalogs['champions']]),'data/item_catalog.json':compact([i['name'] for i in policy]),'data/augment_catalog.json':compact([a['name'] for a in catalogs['augments']]),'data/champion_ids.json':compact({k.lower():c['name'] for k,c in champions.items()}),'data/latest.json':compact(result),'web/data.js':js('TFT_SEED',result)+js('TFT_CATALOG',catalogs),'web/items.js':js('TFT_ITEM_POLICY',dict(season=19,items=policy)),'web/board-data.js':js('TFT_BOARD_DATA',board),'web/codes.js':js('TFT_CODES',team_codes)}
     for path,value in outputs.items():(ROOT/path).write_text(value.rstrip()+'\n')
 
