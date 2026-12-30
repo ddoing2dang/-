@@ -1,6 +1,7 @@
 """Rank all qualifying placements by current global leaders."""
 import json
 from collections import Counter, defaultdict
+from itertools import count
 from urllib.parse import quote
 from final_boards import target_cost
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +31,8 @@ def apply(result, champions, previous, fetch):
     start=meta['updatedAt']-14*86400000
     def read(p):
         seen=set()
-        for page_no in range(1,11):
+        oldest=None
+        for page_no in count(1):
             url=history(p).replace('page=1&',f'page={page_no}&')
             games=json.loads(fetch(url))['matches']
             if page_no==1 and not games:raise ValueError('Missing history')
@@ -41,7 +43,10 @@ def apply(result, champions, previous, fetch):
                 seen.add(m['matchId'])
                 yield next(u for u in m['participants'] if u['puuid']==p['puuid'])
             if len(games)<20 or games[-1]['gameCreatedAt']<start:break
-            if page_no==10 and games[-1]['patchVersion']==result['patch']:raise ValueError('Incomplete patch history')
+            last=games[-1]['gameCreatedAt']
+            if oldest is not None and last>=oldest:
+                raise ValueError('Ranked history pagination stalled')
+            oldest=last
     groups=defaultdict(list)
     with ThreadPoolExecutor(5) as pool:
         for i,games in enumerate(pool.map(lambda p:list(read(p)),players)):
