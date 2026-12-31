@@ -156,12 +156,12 @@ window.MattoCompDetails=(()=>{
   box.append(element('p','comp-muted',ratings?'전체 메타 '+ratings.patch+' 티어 · 덱별 추천은 상황에 맞게 선택':'증강 티어 자료 없음'));
   return box;
  }
- function artifactPanel(rows,catalogs,patch){
+ function artifactPanel(rows,catalogs,patch,evidence=false){
   const list=(rows||[]).filter(r=>r.patch===patch);
   const host=element('div','comp-artifacts');
   if(!list.length){host.hidden=true;return host;}
   host.append(element('h3','','핵심 유물 추천'));
-  host.append(element('p','comp-muted','유물 획득 시 선택 · 기본 3신기는 유지 · 장착 기물 단위 통계 (덱 전용 아님)'));
+  host.append(element('p','comp-muted',evidence?'장착 기물 단위 통계 · 덱 전용 아님':'유물 획득 시 선택 · 기본 3신기는 유지'));
   for(const r of list){
    const item=catalogs.items.find(x=>x.name===r.item&&x.category==='artifact');
    if(!item)continue;
@@ -169,8 +169,10 @@ window.MattoCompDetails=(()=>{
    const row=element('div','comp-artifact-row'),head=element('div','comp-artifact-head');
    head.append(originalIcon([unit?.url],r.unit),element('strong','',r.unit),element('span','','→'),originalIcon([item.url],r.item),element('strong','',r.item));
    row.append(head,element('p','comp-artifact-replace',r.augment+' · '+(r.replace?r.replace+' 대신 장착':'아이템 빈칸 또는 역할에 맞게 교체')));
+   if(evidence){
    row.append(element('p','comp-artifact-stats','순방 '+r.top4.toFixed(1)+'% · 1위 '+r.win.toFixed(1)+'% · 평균 '+r.average.toFixed(2)+'등 · '+r.games.toLocaleString('ko-KR')+'게임'));
    const a=element('a','comp-artifact-source','OP.GG '+patch+' · 글로벌 랭크 전체 티어');a.href=r.source;a.target='_blank';a.rel='noopener noreferrer';row.append(a);
+   }
    host.append(row);
   }
   return host;
@@ -201,7 +203,6 @@ window.MattoCompDetails=(()=>{
   });
   input.oninput=draw;
   host.append(tabs,input);
-  if(ratings?.kind==='editorial')host.append(element('p','comp-muted',ratings.patch+' · SeeMeta 공략 등급 · 경기 통계와 별도'));
   host.append(list);draw();
  }
  // Rows 2 and 4 start half a hex to the right. A true reflection needs
@@ -253,8 +254,59 @@ window.MattoCompDetails=(()=>{
   const label='비치 팝 악기 인접 '+(members.length-missed.length)+'/'+members.length;
   return element('div','instrument-status',label+(missed.length?' · 범위 밖 '+missed.join('·'):' · 전원 인접'));
  }
+ function coachView(tips,champions,{apply,finalBoard,selected,onSelect}={}){
+  const {plans,matchups}=tips;
+  const groups=[
+   ['덱 운영',['핵심 판단','실전 운영','골드 사용','기물 가격','기물 해금','스미치 해금','최종덱']],
+   ['상황 대응',['연승 중','체력 위험','덱 겹침','기물 안 나옴']],
+   ['상성 배치',['상성 배치','정찰 타이밍','배치와 장비']]
+  ];
+  const root=element('div','coach-view'),tabs=element('div','coach-groups');
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','운영 코치 분류');
+  const panels=element('div','coach-pages');
+  const available=groups.map(([label,keys])=>[label,keys.filter(key=>plans[key]?.length)]).filter(([,keys])=>keys.length);
+  function choose(index){
+   [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+   [...panels.children].forEach((p,i)=>{p.hidden=i!==index;});
+  }
+  let initial=0;
+  available.forEach(([label,keys],i)=>{
+   const button=element('button','',label),page=element('div','coach-page');
+   button.type='button';tabs.append(button);panels.append(page);
+   const menu=element('select','coach-topic');
+   menu.setAttribute('aria-label',label+' 세부 주제');
+   for(const name of keys){
+    const option=element('option','',name==='상성 배치'?'상대별 배치도':name);
+    option.value=name;menu.append(option);
+   }
+   if(keys.includes(selected)){menu.value=selected;initial=i;}
+   if(keys.length>1)page.append(menu);
+   const body=element('div','coach-body');
+   page.append(body);
+   let board;
+   function show(){
+    const name=menu.value||keys[0];
+    body.replaceChildren();
+    if(name==='상성 배치'&&matchups){
+     board??=matchupPanel(matchups,champions,apply);
+     body.append(board);
+    }else if(name==='최종덱'&&finalBoard)body.append(finalBoard());
+    else{
+     const list=element('ol','coach-advice level-tip-lines');
+     for(const line of plans[name])list.append(element('li','',line));
+     body.append(list);
+    }
+    onSelect?.(name);
+   }
+   menu.onchange=show;
+   button.onclick=()=>{choose(i);show();};
+  });
+  tabs.children[initial]?.click();
+  root.append(tabs,panels);
+  return root;
+ }
  function matchupPanel(matchups,champions,onApply){
-  const {units,base,plans,notes}=matchups;
+  const {units,base,plans}=matchups;
   const host=element('section','matchup'),tabs=element('div','matchup-options');
   const body=element('div','matchup-content');
   body.setAttribute('aria-live','polite');
@@ -278,8 +330,7 @@ window.MattoCompDetails=(()=>{
    '자크':'상대 자크가 뛰어든 대상 옆까지 떠요. 아군 딜러가 함께 뜨는지 보세요.',
    '애니':'상대 애니의 원뿔 공격에 아군 전열이 함께 맞으면 회복량이 줄어요.'
   };
-  const [exact,stars,observed]=matchups.sample;
-  const evidence=element('small');
+  const observed=matchups.sample[2];
   let choice=Math.max(0,plans.findIndex(([enemy])=>enemy===observed)),flipped=false;
   function control(label,action){
    const button=element('button','',label);
@@ -292,9 +343,6 @@ window.MattoCompDetails=(()=>{
   function draw(){
    [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(b===flip?flipped:i===choice)));
    const [enemy,slots,opening,adjust]=plans[choice];
-   evidence.textContent=enemy===observed?
-    '목표 성급을 갖추고 2위로 끝난 로비에서 이 상대 계열이 앞섰어요. 직접 대결 여부와 실제 칸 배치는 알 수 없어요.':
-    '이 상대는 정찰할 때 주의할 기물과 스킬을 기준으로 골랐어요. 불리한 상성으로 확정하기에는 기록이 부족해요.';
    const right=['요릭','자크','애니'].includes(enemy)!==flipped;
    const side=right?'오른쪽':'왼쪽';
    const direction=element('div','matchup-direction',enemies[enemy][1]+(right?' 오른쪽 →':' ← 왼쪽'));
@@ -317,8 +365,7 @@ window.MattoCompDetails=(()=>{
     }
     board.append(cell);
    }
-   const tag=element('small','',enemy===observed?'같은 로비에서 앞선 상대 계열 · 배치 효과 미확인':'스킬 기반 대응 · 상성 통계 부족');
-   body.replaceChildren(tag,direction,board,element('small','','아군 배치 · 위쪽이 전방 · 금색 테두리는 이동한 기물'));
+   body.replaceChildren(direction,board,element('small','','아군 배치 · 위쪽이 전방 · 금색 테두리는 이동한 기물'));
    const names=Array.from({length:28},(_,i)=>layout[i]);
    board.after(...positionNotes(names));
    if(matchups.beach?.length)board.after(instrumentStatus(names,matchups.beach));
@@ -331,12 +378,20 @@ window.MattoCompDetails=(()=>{
     apply.className='matchup-apply';body.append(apply);
    }
   }
+  host.append(tabs,body);draw();return host;
+ }
+ function matchupSources(matchups){
+  const {units,notes,sample}=matchups;
+  const [exact,stars,observed]=sample;
+  const evidence=element('small','',observed?
+   '목표 성급을 갖추고 2위로 끝난 로비에서 상대 '+observed+' 계열이 앞섰어요. 직접 대결 여부와 배치 효과는 확인되지 않았어요.':
+   '상성 통계가 부족해 기물과 스킬을 기준으로 정찰 상대를 골랐어요.');
   const [slug,note,video,id]=notes;
   const refs=element('details','matchup-refs');
   refs.append(element('summary','','참고 공략 · 배치 근거'+(observed?' · 2위 로비 기록 포함':'')),element('div','',note));
   function source(label,url){
-   const item=element(onApply?'a':'span','',label);
-   if(onApply){item.href=url;item.target='_blank';item.rel='noopener noreferrer';}
+   const item=element('a','',label);
+   item.href=url;item.target='_blank';item.rel='noopener noreferrer';
    refs.append(item);
   }
   if(units.includes('그웬'))source('선율의 심장 · 안개 효과','https://tft.tools/info/traits/da_gwen19_uniquetrait');
@@ -346,7 +401,7 @@ window.MattoCompDetails=(()=>{
   source('LoLCHESS · 글로벌 TOP 10 참여 랭크','https://lolchess.gg/leaderboards?region=global&mode=ranked');
   refs.append(element('small','','12/25 0시~12/31 7시 2분 기준 · 381경기 중 이 덱의 레벨·기물·상징 일치 '+exact+'건, 목표 성급 이상 '+stars+'건. 장비까지 맞은 기록은 없어요.'),evidence);
   refs.append(element('small','','19.2b · 공략의 기본 진형과 스킬을 참고해 마또가 조정한 배치예요. 최종 순위 기록에는 전투별 좌표가 없어 배치에 따른 승률은 확인할 수 없어요.'));
-  host.append(element('strong','','마또 정찰 제안 · 상대 선택'),tabs,body,refs);draw();return host;
+  return refs;
  }
- return {boardMirror,positionNotes,beachMembers,instrumentStatus,matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
+ return {coachView,matchupSources,boardMirror,positionNotes,beachMembers,instrumentStatus,matchupPanel,activeTraits,deckUnits,traitPanel,augmentPanel,tierList,originalIcon,augmentEffect,artifactPanel};
 })();

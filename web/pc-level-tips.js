@@ -284,7 +284,7 @@ window.MattoPCLevelTips={
   plans['정찰 타이밍']=[
    '2-4 · 첫 공동 선택 후 상대의 완성 장비와 대기석을 훑으세요. '+carry+'와 '+front+'를 각각 몇 명이 모으는지 확인하세요.',
    '2-7 · 지금 장비로 갈 수 있는 두 덱만 남기세요. 경쟁이 심하고 선점 비용이 부족하면 경제 증강, 혼자 모으고 있다면 전투 증강을 우선 검토하세요.',
-   roll?'3-7 · 상대가 확보한 '+carry+' 장수와 내 남은 골드를 비교하세요. 3성까지 멀고 경쟁자가 앞서면 덱 겹침 탭에서 전환 경로를 보세요.':
+   roll?'3-7 · 상대가 확보한 '+carry+' 장수와 내 남은 골드를 비교하세요. 3성까지 멀고 경쟁자가 앞서면 상황 대응 → 덱 겹침에서 전환 경로를 보세요.':
    '3-7 · 주력 4코스트가 겹치면 4-1~4-2에 8레벨을 찍고 먼저 찾으세요. 경쟁이 없고 체력이 넉넉하면 다른 사람이 리롤한 뒤 이자를 지키며 찾으세요.'
   ];
   if(d.conditions?.length)plans['핵심 판단'].unshift(d.conditions.join(' / '));
@@ -371,7 +371,7 @@ window.MattoPCLevelTips={
   if(d.units.includes('스미치')){
    plans['스미치 해금']=d.title==='재즈 자야'?['갈리오·일라오이·렐·오공·루시안·요네·유미·자야를 유지하세요.','9레벨에 케인을 추가해 요네와 학살자를 켜세요.','일반 특성 9개와 해금 표시를 확인한 뒤 다음 상점에서 스미치를 사서 케인과 교체하세요.']:d.title==='재즈 아리 스미치'?['9레벨에 가렌·크산테·일라오이·갈리오·레오나·루시안·유미·아리를 유지하세요.','아리와 레오나의 성급 합 3 이상을 확인하고 멜 또는 세나를 추가하세요.','일반 특성 9개가 켜지고 해금되면 다음 상점에서 스미치를 사서 임시 기물과 교체하세요.']:levels[9]||[];
   }
-  if(d.adjustment)plans['핵심 판단'].push(d.adjustment.out+' → '+d.adjustment.into+' · 상징 없는 같은 레벨 소표본 기준입니다. 기존 기물이 먼저 2성이면 교체를 서두르지 마세요.');
+  if(d.adjustment)plans['핵심 판단'].push(d.adjustment.out+' → '+d.adjustment.into+' · 기존 기물이 먼저 2성이면 교체를 서두르지 마세요.');
   if(d.targetCost!=null){
    const triples=Object.entries(d.layout).filter(([slot,n])=>d.stars[slot]===3&&!d.summons.includes(n)).map(([,n])=>n);
    plans['기물 가격']=[
@@ -385,9 +385,9 @@ window.MattoPCLevelTips={
    (b.remove.length?b.remove.join(' · ')+' 제외':'기존 기물 유지')+' → '+b.add.join(' · ')+' 투입',
    b.units.map(n=>b.targetStars?.[n]?n+' '+b.targetStars[n]+'성':n).join(' · ')
   ]);
-  if(d.holdReason)plans['집계 근거']=['집계 보류 · '+d.holdReason];
+  const evidence=d.holdReason?['집계 보류 · '+d.holdReason]:[];
   if(d.exactSample!=null){
-   const evidence=plans['집계 근거']||=[(d.fieldStats?'글로벌 TOP 10 참여 경기 전원':'글로벌 TOP 10')+' · '+d.patch+' 덱 계열 '+d.familySample+'건'];
+   if(!evidence.length)evidence.push((d.fieldStats?'글로벌 TOP 10 참여 경기 전원':'글로벌 TOP 10')+' · '+d.patch+' 덱 계열 '+d.familySample+'건');
    if(d.fieldStats&&d.eliteStats){
     const m=d.eliteStats,f=d.fieldStats;
     evidence.push('순방 '+m.top4+'% · 1위 '+m.win+'% · 평균 '+m.avg+'등 · 전체 참가 기록 중 '+f.share+'%');
@@ -400,8 +400,8 @@ window.MattoPCLevelTips={
   const matchups=mattoMatchups(d);
   if(matchups){
    const text=matchups.plans.map(([enemy,,opening,adjust])=>'상대 '+enemy+' · '+opening+' '+adjust);
-   return {matchups,plans:{'핵심 판단':plans['핵심 판단'],'상성 배치':text,...plans},summary:d.tipLines||[]};
+   return {evidence,matchups,plans:{'핵심 판단':plans['핵심 판단'],'상성 배치':text,...plans},summary:d.tipLines||[]};
   }
-  return {plans,summary:d.tipLines||[]};
+  return {evidence,plans,summary:d.tipLines||[]};
  }
 };

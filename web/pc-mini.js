@@ -16,23 +16,11 @@ function namedIcon(record){const h=element('div',undefined,'named-icon');const p
 function record(type,name){return payload?.catalogs?.[type]?.find(r=>r.name===name)||{name};}
 function section(title){const box=element('section');box.append(element('h3',title));$('content').append(box);return box;}
 function roster(parent,units){const row=element('div',undefined,'unit-list');for(const unit of units.filter(u=>window.TFTPortraits?.visible(typeof u==='string'?u:u.name)!==false))row.append(picture(typeof unit==='string'?record('champions',unit):unit,true));parent.append(row);}
-function sourceNote(plan){return `${plan.source==='opgg'?'OP.GG':'TFT Academy'} · ${plan.match||'원문 구성'} · 패치 ${plan.patch||payload.patch}${plan.source==='opgg'?' · 핫픽스 반영 미확인':''}`;}
 function renderCoach(d){
- const plans=d.levelTips?.plans||{'핵심 판단':d.tips||[]};
- const tabs=element('div',undefined,'level-tabs');
- if(!Object.hasOwn(plans,chosenPlan))chosenPlan=Object.keys(plans)[0];
- for(const name of Object.keys(plans)){
-  const b=element('button',name);
-  b.setAttribute('aria-pressed',String(name===chosenPlan));
-  b.onclick=()=>{chosenPlan=name;renderDetail();};tabs.append(b);
- }
- if(chosenPlan==='상성 배치'&&d.levelTips?.matchups&&window.MattoCompDetails?.matchupPanel){
-  $('content').append(tabs,MattoCompDetails.matchupPanel(d.levelTips.matchups,payload.catalogs.champions));
-  return;
- }
- const list=element('ol',undefined,'level-tip-lines');
- for(const line of plans[chosenPlan]||[])list.append(element('li',line));
- $('content').append(tabs,list);
+ const tips=d.levelTips||{plans:{'핵심 판단':d.tips||[]}};
+ $('content').append(MattoCompDetails.coachView(tips,payload.catalogs.champions,{
+  selected:chosenPlan,onSelect:name=>{chosenPlan=name;}
+ }));
 }
 function renderItems(d){
  $('content').append(element('h2','핵심 아이템'),MattoCompDetails.artifactPanel(d.artifactRecommendations,payload.catalogs,payload.patch));
@@ -58,7 +46,7 @@ function renderDetail(){
  if(tab==='levels')renderCoach(d);else if(tab==='items')renderItems(d);else if(tab==='augments')renderAugments(d);else{
   $('content').append(element('h2','총 요약 · 3줄'));const lines=d.levelTips?.summary||d.tips||[];const list=element('ol',undefined,'level-tip-lines');for(const line of lines)list.append(element('li',line));$('content').append(list);if(!lines.length)$('content').append(element('p','현재 공략의 요약이 준비되지 않았습니다.','muted'));
  }
- $('content').scrollTop=0;$('sourceNote').textContent='공략 기준: '+(d.source==='lolchess'?'LoLCHESS':'TFT Academy')+' · '+(d.patch||payload.patch)+' · '+(d.guide?.updatedAt?.slice(0,10)||payload.publishedAt.slice(0,10))+' · 배치·아이템 기반 운영 팁';
+ $('content').scrollTop=0;$('sourceNote').hidden=true;
 }
 function render(){
  const d=deck();if(!d)return;
