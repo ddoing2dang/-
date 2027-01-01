@@ -394,6 +394,11 @@ window.MattoCompDetails=(()=>{
    item.href=url;item.target='_blank';item.rel='noopener noreferrer';
    refs.append(item);
   }
+  if(exact==null){
+   if(matchups.guideUrl)source('롤체지지 · 기본 배치',matchups.guideUrl);
+   refs.append(element('small','','상성별 좌표는 정찰용 제안이에요. 직접 대결 통계는 없어요.'));
+   return refs;
+  }
   if(units.includes('그웬'))source('선율의 심장 · 안개 효과','https://tft.tools/info/traits/da_gwen19_uniquetrait');
   if(video)source(video,'https://youtu.be/'+id);
   if(slug)source('TFT Academy 12/30 · 유사 조합 배치','https://tftacademy.com/tierlist/comps/set-19-'+slug);

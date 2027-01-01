@@ -79,7 +79,10 @@ def main():
     plans = {t: (json.loads(u), json.loads('['+p.strip().rstrip(',')+']')) for t, u, p in records}
     raw = source.split('const mattoBaseMoves={', 1)[1].split('};', 1)[0]
     moves = json.loads('{'+raw.strip().rstrip(',')+'}')
-    assert len(plans) == len(records) == len(data['recommendations']) == 25
+    # Retain previous guides when the active 25 change between refreshes.
+    active = {deck['title'] for deck in data['recommendations']}
+    assert len(plans) == len(records) and len(active) == len(data['recommendations']) == 25
+    assert active <= plans.keys(), active - plans.keys()
     count = 0
     for deck in data['recommendations']:
         title = deck['title']

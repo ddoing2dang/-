@@ -60,6 +60,18 @@ def summary(rows,minimum=10):
     return value
 
 
+def held_results(decks):
+    # Preserve observed finishes without assigning a ranking score to a small sample.
+    held=[]
+    for row in decks.values():
+        sample=sum(row['placements'])
+        if not row.get('holdReason') or not sample:
+            continue
+        held.append(dict(title=row['title'],sample=sample,players=row['players'],
+                         placements=row['placements'] if row['title'] in RULES else []))
+    return sorted(held,key=lambda row:-row['sample'])
+
+
 def apply(result, champions, previous, fetch):
     page=json.loads(fetch(TOP))
     meta=page['meta']
@@ -218,9 +230,7 @@ def apply(result, champions, previous, fetch):
     selected=[d for d in selected if d['title'] in chosen]
     if len(selected)!=25:raise ValueError('Missing recommendations')
     report['listed']=sum(d['familySample'] for d in selected)
-    report['held']=[dict(title=x['title'],sample=sum(x['placements'])) for x in audit['decks'].values()
-                    if x.get('holdReason') and sum(x['placements'])>0]
-    report['held'].sort(key=lambda x:-x['sample'])
+    report['held']=held_results(audit['decks'])
     for entry in audit['decks'].values():
         entry['listed']=entry['title'] in chosen
     for i,d in enumerate(selected,1):
