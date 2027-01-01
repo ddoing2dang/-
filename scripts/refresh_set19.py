@@ -1,31 +1,122 @@
 """Publish season 19 boards and catalogs from the Korean live guide."""
 import datetime as dt
+import gzip
+import http.client
 import json
+import os
 import re
+import sys
+import threading
+import time
+import urllib.error
 import urllib.request
+import zlib
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from academy_tiers import URL as ACADEMY_URL, attach_academy
-from extra_guides import attach_extra
-from weighted_tiers import attach_weighted
+from artifact_guides import attach_artifacts
 from augment_ratings import attach_augment_ratings
 from effect_text import effect_text, trait_effects
-from artifact_guides import attach_artifacts
-from deck_trends import attach_trends, rank_recommendations
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = dt.datetime.now(dt.timezone.utc).isoformat()
+FETCH_TIMEOUT = 45
+FETCH_RETRIES = 4
+FETCH_BASE_DELAY = 1.0
+DEFAULT_USER_AGENT = (
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+)
+_LOG_LOCK = threading.Lock()
+_STREAM_ERRORS = (http.client.IncompleteRead, EOFError, zlib.error, gzip.BadGzipFile)
 
 
-def fetch(url):
-    request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        return response.read().decode()
+def _format_error(err):
+    if isinstance(err, urllib.error.HTTPError):
+        server = (err.headers or {}).get('Server')
+        suffix = f' (Server: {server})' if server else ''
+        return f'HTTPError: HTTP {err.code} {err.reason}{suffix}'
+    return f'{type(err).__name__}: {err}'
+
+
+def _log_failure(err, url=None, attempts=None):
+    detail = _format_error(err)
+    if url:
+        detail = f'url={url} | {detail}'
+    if attempts:
+        detail = f'(attempt {attempts}) {detail}'
+    detail = ' '.join(detail.splitlines()).replace(chr(96), "'")
+    with _LOG_LOCK:
+        print(f'[refresh_set19] {detail}', file=sys.stderr, flush=True)
+        err._refresh_logged = True
+        summary = os.environ.get('GITHUB_STEP_SUMMARY')
+        if summary:
+            try:
+                with open(summary, 'a', encoding='utf-8') as out:
+                    out.write(f'### TFT refresh failure\n- `{detail}`\n\n')
+            except OSError as exc:
+                print(f'Cannot write GITHUB_STEP_SUMMARY: {exc}', file=sys.stderr)
+
+
+def _retry_after(value):
+    value = value.strip()
+    if value.isdigit():
+        return float(value)
+    try:
+        return max(0, parsedate_to_datetime(value).timestamp() - time.time())
+    except (ValueError, TypeError, OverflowError, OSError):
+        return 0
+
+
+def fetch(url, timeout=FETCH_TIMEOUT, retries=FETCH_RETRIES, base_delay=FETCH_BASE_DELAY):
+    headers = {
+        'User-Agent': os.environ.get('TFT_USER_AGENT') or DEFAULT_USER_AGENT,
+        'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
+        'Accept-Encoding': 'gzip',
+    }
+    for attempt in range(retries + 1):
+        try:
+            request = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read()
+                encoding = response.headers.get('Content-Encoding', '').lower()
+                charset = response.headers.get_content_charset() or 'utf-8'
+            if 'gzip' in encoding:
+                if not raw:
+                    raise EOFError('Empty gzip stream')
+                raw = gzip.decompress(raw)
+            return raw.decode(charset)
+        except Exception as err:
+            delay = base_delay * (2 ** attempt)
+            if isinstance(err, urllib.error.HTTPError):
+                err.close()
+                retry = err.code == 429 or 500 <= err.code < 600
+                if retry:
+                    delay = max(delay, _retry_after((err.headers or {}).get('Retry-After', '')))
+                    # Respect longer server cooldowns without blocking the entire job.
+                    retry = delay <= 30
+            else:
+                retry = isinstance(err, (urllib.error.URLError, TimeoutError, ConnectionError) + _STREAM_ERRORS)
+            if not retry or attempt == retries:
+                _log_failure(err, url, f'{attempt + 1}/{retries + 1}')
+                if isinstance(err, _STREAM_ERRORS):
+                    # Optional sources already handle OSError and retain their fallback.
+                    failure = OSError(f'{url}: {_format_error(err)}')
+                    failure._refresh_logged = True
+                    raise failure from err
+                raise
+            with _LOG_LOCK:
+                print(f'[fetch] Retry {attempt + 1}/{retries} in {delay:.1f}s: url={url} | {_format_error(err)}',
+                      file=sys.stderr, flush=True)
+            time.sleep(delay)
 
 
 def queries(url):
     page = fetch(url)
     match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not match:
+        raise ValueError(f'Missing __NEXT_DATA__ in {url}')
     rows = json.loads(match[1])['props']['pageProps']['dehydratedState']['queries']
     return {r['queryKey'][0]: r['state']['data'] for r in rows}
 
@@ -179,4 +270,9 @@ def build():
 
 
 if __name__=='__main__':
-    build()
+    try:
+        build()
+    except Exception as err:
+        if not getattr(err, '_refresh_logged', False):
+            _log_failure(err)
+        raise
