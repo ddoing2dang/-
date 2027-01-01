@@ -170,7 +170,7 @@ window.MattoCompDetails=(()=>{
    head.append(originalIcon([unit?.url],r.unit),element('strong','',r.unit),element('span','','→'),originalIcon([item.url],r.item),element('strong','',r.item));
    row.append(head,element('p','comp-artifact-replace',r.augment+' · '+(r.replace?r.replace+' 대신 장착':'아이템 빈칸 또는 역할에 맞게 교체')));
    if(evidence){
-   row.append(element('p','comp-artifact-stats','순방 '+r.top4.toFixed(1)+'% · 1위 '+r.win.toFixed(1)+'% · 평균 '+r.average.toFixed(2)+'등 · '+r.games.toLocaleString('ko-KR')+'게임'));
+   row.append(element('p','comp-artifact-stats','참고용 1~4위 비율 '+r.top4.toFixed(1)+'% · 1위 '+r.win.toFixed(1)+'% · 평균 '+r.average.toFixed(2)+'등 · '+r.games.toLocaleString('ko-KR')+'게임'));
    const a=element('a','comp-artifact-source','OP.GG '+patch+' · 글로벌 랭크 전체 티어');a.href=r.source;a.target='_blank';a.rel='noopener noreferrer';row.append(a);
    }
    host.append(row);

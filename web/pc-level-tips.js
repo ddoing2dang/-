@@ -390,7 +390,7 @@ window.MattoPCLevelTips={
    if(!evidence.length)evidence.push((d.fieldStats?'글로벌 TOP 10 참여 경기 전원':'글로벌 TOP 10')+' · '+d.patch+' 덱 계열 '+d.familySample+'건');
    if(d.fieldStats&&d.eliteStats){
     const m=d.eliteStats,f=d.fieldStats;
-    evidence.push('순방 '+m.top4+'% · 1위 '+m.win+'% · 평균 '+m.avg+'등 · 전체 참가 기록 중 '+f.share+'%');
+    evidence.push('순방 '+(m.top3!=null?'(1~3위) '+m.top3:'(기존 1~4위) '+m.top4)+'% · 1위 '+m.win+'% · 평균 '+m.avg+'등 · 전체 참가 기록 중 '+f.share+'%');
     if(f.withoutSmeech)evidence.push('스미치 포함 '+f.withSmeech.sample+'건과 미포함 '+f.withoutSmeech.sample+'건을 합산했어요.');
     if(f.belowTarget.sample)evidence.push('목표 레벨 미만으로 끝난 '+f.belowTarget.sample+'건도 포함해요.');
    }

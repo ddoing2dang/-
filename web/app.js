@@ -197,7 +197,7 @@ function renderEvidence(){
  trend.textContent=(marked?'급상승 표시 '+marked+'개 덱':'현재 급상승 표시 없음')+' · '+(!hasWin&&!hasPick?'비교 가능한 통계가 아직 부족해요.':!hasWin?'픽 통계 비교 중 · 승률 비교 기록은 아직 부족해요.':!hasPick?'승률 통계 비교 중 · 픽 비교 기록은 아직 부족해요.':marked?'기준을 충족한 통계에만 표시해요.':'비교된 덱 중 표시 기준을 충족한 덱이 없어요.');
  if(data.tierRanking?.method==='rankedLobbies'){
   const r=data.tierRanking,panel=E('details','quick-deck-tips');
-  trend.textContent='롤체지지 글로벌 TOP 10이 참여한 '+r.games.toLocaleString('ko-KR')+'경기 · 8명 전원 집계 · 순방 75% + 1위 25%';
+  trend.textContent='롤체지지 글로벌 TOP 10이 참여한 '+r.games.toLocaleString('ko-KR')+'경기 · 8명 전원 집계 · '+(r.topCutoff===3?'순방률(1~3위)':'기존 1~4위 비율')+' 75% + 1위율 25%';
   panel.append(E('summary','','집계 기준 · 보류 덱 확인'),
    E('p','',data.patch+' 본서버 랭크 · 최근 14일 이내 · '+r.regions+'개 서버 · '+r.players.toLocaleString('ko-KR')+'명'),
    E('p','','참가 기록 '+r.participants+'건 중 '+r.assigned+'건을 분류했어요. 추천 25개에 해당하는 기록은 '+r.listed+'건이고, 계열을 확인하기 어려운 '+(r.participants-r.assigned)+'건은 제외했어요.'),
@@ -231,11 +231,11 @@ function renderEvidence(){
   if(evidence?.length)addDetails(detail,'표본과 관측 장비',evidence.filter(line=>!line.startsWith('순방 ')));
   if(!d.eliteStats&&!d.holdReason&&d.scout?.n>=3){
    const r=d.scout;
-   detail.append(E('p','','서버별 참고 · 순방 '+Math.round(100*r.top/r.n)+'% · 최종 레벨 중앙값 '+r.level));
+   detail.append(E('p','','서버별 참고 · '+(r.top3!=null?'순방(1~3위) ':'기존 1~4위 ')+Math.round(100*(r.top3??r.top)/r.n)+'% · 최종 레벨 중앙값 '+r.level));
    if(d.strategy==='reroll')detail.append(E('p','',d.mainCarry+' 3성 비율 '+Math.round(100*r.carryStar/r.n)+'%'));
    if(r.gear?.length)detail.append(E('p','','반복 착용 장비 · '+r.gear.join(' / ')));
   }
-  for(const b of d.finalBoards||[])if(b.stats)detail.append(E('p','','최종덱 '+b.level+'레벨 · '+b.sample+'건 · 순방 '+b.stats.top4+'% · 1위 '+b.stats.win+'% · 소표본 참고'));
+  for(const b of d.finalBoards||[])if(b.stats)detail.append(E('p','','최종덱 '+b.level+'레벨 · '+b.sample+'건 · '+placementRate(b.stats)+'% · 1위 '+b.stats.win+'% · 소표본 참고'));
   if(matchups)detail.append(MattoCompDetails.matchupSources(matchups));
   if(d.artifactRecommendations?.length)detail.append(MattoCompDetails.artifactPanel(d.artifactRecommendations,catalogs,data.patch,true));
   addDetails(detail,'공략 출처와 버전',[
@@ -311,21 +311,24 @@ function appendDeckChanges(card,d){
  if(change.tips)detail.append(E('p','','원문 운영 공략이 변경됐어요. 최신 근거와 일치하는 3줄 TIP을 확인해주세요.'));
  card.append(detail);
 }
+function placementRate(stats){
+ return stats.top3!=null?'순방(1~3위) '+stats.top3:'기존 1~4위 '+stats.top4;
+}
 function reviewPanel(d){
  const box=E('details','quick-deck-tips'),r=d.review||{},old=r.comparisonStats;
  box.append(E('summary','','순방률 · 1위율 · 아이템 비교'));
  const percent=(n,total)=>(100*n/total).toFixed(1)+'%';
  function stats(title,places){
-  const total=places.reduce((a,b)=>a+b,0),four=places.slice(0,4).reduce((a,b)=>a+b,0);
-  box.append(E('strong','',title),E('p','',total.toLocaleString('ko-KR')+'판 · 순방 '+percent(four,total)+' · 1위 '+percent(places[0],total)+' · 평균 '+(places.reduce((s,n,i)=>s+n*(i+1),0)/total).toFixed(2)+'등'));
+  const total=places.reduce((a,b)=>a+b,0),three=places.slice(0,3).reduce((a,b)=>a+b,0);
+  box.append(E('strong','',title),E('p','',total.toLocaleString('ko-KR')+'판 · 순방(1~3위) '+percent(three,total)+' · 1위 '+percent(places[0],total)+' · 평균 '+(places.reduce((s,n,i)=>s+n*(i+1),0)/total).toFixed(2)+'등'));
  }
  if(d.eliteStats){
   const m=d.eliteStats;
-  box.append(E('p','',d.patch+' 덱 계열 '+m.sample+'건 · 순방 '+m.top4+'% · 1위 '+m.win+'% · 평균 '+m.avg+'등 · '+m.score+'점'));
+  box.append(E('p','',d.patch+' 덱 계열 '+m.sample+'건 · '+placementRate(m)+'% · 1위 '+m.win+'% · 평균 '+m.avg+'등 · '+m.score+'점'));
   if(d.fieldStats){
    const f=d.fieldStats;
    box.append(E('p','muted','참여자 '+f.players+'명 · 전체 참가 기록 중 '+f.share+'%'));
-   const detail=(label,x)=>x?.sample&&box.append(E('p','',label+' · '+x.sample+'건'+(x.avg==null?' · 비교 보류':' · 순방 '+x.top4+'% · 1위 '+x.win+'% · 평균 '+x.avg+'등')));
+   const detail=(label,x)=>x?.sample&&box.append(E('p','',label+' · '+x.sample+'건'+(x.avg==null?' · 비교 보류':' · '+placementRate(x)+'% · 1위 '+x.win+'% · 평균 '+x.avg+'등')));
    detail('목표 '+d.level+'레벨 미만 종료',f.belowTarget);
    detail('스미치 포함',f.withSmeech);
    detail('스미치 미포함',f.withoutSmeech);
@@ -336,7 +339,7 @@ function reviewPanel(d){
   if(d.adjustment){
    const a=d.adjustment;
    box.append(E('p','',a.out+' → '+a.into+' · 동일 레벨 상징 없는 완성 보드 비교 · 소표본 참고'));
-   for(const [label,n,v] of [['기존',a.baseSample,a.before],['변경',a.newSample,a.after]])box.append(E('p','',label+' '+n+'건 · 순방 '+v.top4+'% · 1위 '+v.win+'% · 평균 '+v.avg+'등'));
+   for(const [label,n,v] of [['기존',a.baseSample,a.before],['변경',a.newSample,a.after]])box.append(E('p','',label+' '+n+'건 · '+placementRate(v)+'% · 1위 '+v.win+'% · 평균 '+v.avg+'등'));
   }
  }else if(d.holdReason)box.append(E('p','','집계 보류 · '+d.holdReason));else if(d.topTenMatched!==undefined)box.append(E('p','',d.patch+' · '+d.level+'레벨'));else if(d.displayRank===null)box.append(E('p','',d.patch+' 집계 보류 · 검증 표본 '+d.verifiedGames+'건 · 순방률 — · 1위율 — · 평균 등수 —'));
  else if(d.trend?.patch===d.patch&&d.trend.recommendationScore!=null&&d.trend.placements)stats(d.patch+' 랭크 · '+d.trend.match,d.trend.placements);

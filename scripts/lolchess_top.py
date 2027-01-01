@@ -137,7 +137,7 @@ def apply(result, champions, previous, fetch):
     unassigned=groups[None]
     if not leaders<=identities or len(unassigned)>total/2:
         raise ValueError('Incomplete leaderboard or low family coverage')
-    report=dict(method='rankedLobbies',since=start,updatedAt=meta['updatedAt'],url=BOARD_URL,
+    report=dict(method='rankedLobbies',topCutoff=3,since=start,updatedAt=meta['updatedAt'],url=BOARD_URL,
                 games=len(matches),participants=total,players=len(identities),regions=len(regions),
                 assigned=total-len(unassigned),leaders=leader_total,
                 leaderAssigned=leader_total-sum(i in leaders for i,_,_ in unassigned),

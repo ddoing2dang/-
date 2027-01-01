@@ -56,7 +56,7 @@ def summarize(data,names,samples):
         carry=d['mainCarry']
         gear=Counter(i for _,_,u in rows for i in set(u.get(carry,{}).get('items',[])) if i in items)
         if rows:
-            d['scout']=dict(carryStar=sum(u.get(carry,{}).get('tier',0)>=3 for _,_,u in rows),n=len(rows),regions=[],level=median(a['level'] for _,a,_ in rows),top=sum(a['placement']<=4 for _,a,_ in rows),gear=[items[i] for i,k in sorted(gear.items(),key=lambda x:(-x[1],x[0])) if k>=2][:3])
+            d['scout']=dict(carryStar=sum(u.get(carry,{}).get('tier',0)>=3 for _,_,u in rows),n=len(rows),regions=[],level=median(a['level'] for _,a,_ in rows),top3=sum(1<=a['placement']<=3 for _,a,_ in rows),gear=[items[i] for i,k in sorted(gear.items(),key=lambda x:(-x[1],x[0])) if k>=2][:3])
 
 def mark_hot(data,order):
     eligible={d['title'] for d in data['recommendations']}

@@ -98,13 +98,13 @@ def metrics(rows):
     n=len(rows)
     if n<3 or len({i for i,a in rows})<2:return None
     places=[a['placement'] for i,a in rows]
-    top=Fraction(sum(p<=4 for p in places),n)
+    top=Fraction(sum(1<=p<=3 for p in places),n)
     win=Fraction(places.count(1),n)
     return ((3*top+win)/4,-Fraction(sum(places),n),top,win)
 
 def display(m):
     return dict(score=round(float(m[0])*100,2),avg=round(float(-m[1]),2),
-                top4=round(float(m[2])*100,1),win=round(float(m[3])*100,1))
+                top3=round(float(m[2])*100,1),win=round(float(m[3])*100,1))
 
 def optimize(d,rows,cost,slots):
     groups=defaultdict(list)
